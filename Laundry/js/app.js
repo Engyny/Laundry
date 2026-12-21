@@ -21,6 +21,9 @@ document.addEventListener('DOMContentLoaded', function () {
     try { initQrScannerMock(); } catch (e) { console.error('initQrScannerMock error:', e); }
     try { initFeedbackModalListeners(); } catch (e) { console.error('initFeedbackModalListeners error:', e); }
     try { initMobileNavOptimization(); } catch (e) { console.error('initMobileNavOptimization error:', e); }
+    try { initCustomerAuth(); } catch (e) { console.error('initCustomerAuth error:', e); }
+    try { initLegalPrivacyModal(); } catch (e) { console.error('initLegalPrivacyModal error:', e); }
+    try { applyStationSettingsToDom(); } catch (e) { console.error('applyStationSettingsToDom error:', e); }
 
     // Instant Dual-Channel Real-time Broadcast Bus
     if (window.AquartRealtimeBus) {
@@ -33,11 +36,16 @@ document.addEventListener('DOMContentLoaded', function () {
                     renderOrderTracking(currentJo, false);
                     if (order.status === 'ready') {
                         LaundryStore.playAudioChime('ready');
-                        showToast(`🎉 Your laundry (${order.id}) is READY FOR PICKUP!`, 'success');
+                        showToast(`Your laundry (${order.id}) is READY FOR PICKUP!`, 'success');
                     } else {
                         showToast(`⚡ Real-time update: Order ${order.id} is now ${order.status.toUpperCase()}`);
                     }
                 }
+            } else if (msg.type === 'FEEDBACK_SUBMITTED') {
+                syncFeedbackModalLock();
+            } else if (msg.type === 'SETTINGS_UPDATED') {
+                if (LaundryStore.applyStationSettingsToServices) LaundryStore.applyStationSettingsToServices();
+                applyStationSettingsToDom();
             } else if (msg.type === 'SYSTEM_RESET') {
                 renderDynamicTrackerChips();
                 const trackInput = document.getElementById('track-jo-input');
@@ -58,6 +66,9 @@ document.addEventListener('DOMContentLoaded', function () {
             renderDynamicTrackerChips();
             const currentJo = document.getElementById('current-tracked-id')?.value;
             if (currentJo) renderOrderTracking(currentJo);
+        }
+        if (e.key === 'freshwave_feedbacks' || e.key === 'freshwave_feedback_sync' || e.key === 'aquart_realtime_event') {
+            syncFeedbackModalLock();
         }
     });
 
@@ -267,8 +278,9 @@ function renderOrderTracking(query, autoScroll = false) {
             statusBadge.innerHTML = `${sDef.icon} ${sDef.label}`;
         }
 
+        const maskedName = (window.LaundryStore && LaundryStore.maskCustomerName) ? LaundryStore.maskCustomerName(order.customerName) : order.customerName;
         const custElem = document.getElementById('instant-customer');
-        if (custElem) custElem.innerText = order.customerName;
+        if (custElem) custElem.innerText = maskedName;
 
         const srvElem = document.getElementById('instant-service');
         if (srvElem) srvElem.innerText = order.serviceName;
@@ -314,7 +326,7 @@ function renderOrderTracking(query, autoScroll = false) {
     if (joDisp) joDisp.innerText = order.id;
 
     const custNameDisp = document.getElementById('track-customer-name');
-    if (custNameDisp) custNameDisp.innerText = order.customerName;
+    if (custNameDisp) custNameDisp.innerText = (window.LaundryStore && LaundryStore.maskCustomerName) ? LaundryStore.maskCustomerName(order.customerName) : order.customerName;
 
     const srvNameDisp = document.getElementById('track-service-name');
     if (srvNameDisp) srvNameDisp.innerText = order.serviceName;
@@ -429,7 +441,7 @@ function renderOrderTracking(query, autoScroll = false) {
     const notesElem = document.getElementById('track-notes');
     if (notesElem) {
         if (order.dropOffSlot) {
-            notesElem.innerHTML = `<span style="display:inline-block; background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:6px; font-weight:700; margin-bottom:4px;">📅 Reserved Slot: ${order.dropOffDate || ''} • ${order.dropOffSlot}</span><br>${order.notes || 'Awaiting counter drop-off'}`;
+            notesElem.innerHTML = `<span style="display:inline-block; background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:6px; font-weight:700; margin-bottom:4px;">Reserved Slot: ${order.dropOffDate || ''} • ${order.dropOffSlot}</span><br>${order.notes || 'Awaiting counter drop-off'}`;
         } else {
             notesElem.innerText = order.notes || 'No special instructions.';
         }
@@ -453,7 +465,7 @@ function renderOrderTracking(query, autoScroll = false) {
             const li = document.createElement('li');
             li.style.cssText = 'padding: 0.5rem 0; border-left: 2px solid #0284c7; padding-left: 1rem; margin-left: 0.5rem; position: relative;';
             li.innerHTML = `
-                <div style="font-weight: 700; font-size: 0.85rem; color: #0f172a;">${sDef.icon || '📌'} ${sDef.label || h.status} <span style="font-size: 0.75rem; color: #64748b; font-weight: 400;">(${dateStr} ${timeStr})</span></div>
+                <div style="font-weight: 700; font-size: 0.85rem; color: #0f172a;">${sDef.icon || '•'} ${sDef.label || h.status} <span style="font-size: 0.75rem; color: #64748b; font-weight: 400;">(${dateStr} ${timeStr})</span></div>
                 <div style="font-size: 0.78rem; color: #64748b;">${h.note || ''}</div>
             `;
             timelineList.appendChild(li);
@@ -510,11 +522,22 @@ function checkOrderFeedbackPrompt(order) {
 
     // Show after slight delay for polite, non-jarring appearance
     setTimeout(() => {
+        if (LaundryStore.hasSubmittedFeedback(order.id)) return;
         modal.classList.add('active');
         if (window.LaundryStore && LaundryStore.playAudioChime) {
             LaundryStore.playAudioChime('tap');
         }
     }, 700);
+}
+
+function syncFeedbackModalLock() {
+    const modal = document.getElementById('service-feedback-modal');
+    if (!modal || !modal.classList.contains('active')) return;
+    const jo = document.getElementById('feedback-modal-jo')?.innerText.trim();
+    if (jo && window.LaundryStore && LaundryStore.hasSubmittedFeedback(jo)) {
+        modal.classList.remove('active');
+        showToast(`Rating for ${jo} was already submitted in another tab.`, 'info');
+    }
 }
 
 /**
@@ -609,73 +632,126 @@ function initEstimator() {
 function initPickupForm() {
     const form = document.getElementById('pickup-request-form');
     if (!form) return;
+    if (window.LaundryStore && LaundryStore.bindPhPhoneInput) {
+        LaundryStore.bindPhPhoneInput(document.getElementById('req-phone'));
+    }
 
     form.addEventListener('submit', function (e) {
         e.preventDefault();
+        if (window.LaundryStore && LaundryStore.getCurrentCustomer && !LaundryStore.getCurrentCustomer()) {
+            showToast('Please sign in or register first before requesting pickup/delivery.', 'error');
+            document.getElementById('customer-auth-modal')?.classList.add('active');
+            return;
+        }
 
         const name = document.getElementById('req-name').value.trim();
-        const phone = document.getElementById('req-phone').value.trim();
+        const rawPhone = document.getElementById('req-phone').value.trim();
+        const phone = (window.LaundryStore && LaundryStore.normalizePhPhone) ? LaundryStore.normalizePhPhone(rawPhone) : rawPhone;
+        const joInput = (document.getElementById('req-jo')?.value || '').trim();
         const address = document.getElementById('req-address').value.trim();
-        const service = document.getElementById('req-service').value;
-        const weight = document.getElementById('req-weight').value || 5;
         const date = document.getElementById('req-date').value;
         const time = document.getElementById('req-time').value;
         const notes = document.getElementById('req-notes').value.trim();
 
-        if (!name || !phone || !address) {
+        if (!name || !rawPhone || !address) {
             showToast('Please provide your Name, Phone Number, and Complete Address.', 'error');
             return;
         }
+        if (!phone) {
+            showToast('Please enter a valid 11-digit PH mobile number (e.g. 09171234567).', 'error');
+            return;
+        }
 
-        const joId = LaundryStore.generateJobOrderId();
-        const weightNum = parseFloat(weight) || 5.0;
-        const calc = LaundryStore.calculatePrice(service, weightNum, ['fabcon'], true);
-        const sDef = LAUNDRY_SERVICES[service] || LAUNDRY_SERVICES['wash-dry-fold'];
+        let targetOrder = joInput ? LaundryStore.getOrderById(joInput) : null;
+        if (joInput && !targetOrder) {
+            showToast(`Job Order "${joInput}" not found. Leave JO# blank to schedule a new pickup request.`, 'error');
+            return;
+        }
 
-        const newOrder = {
-            id: joId,
-            customerName: name,
-            customerPhone: phone,
-            customerAddress: address,
-            serviceId: service,
-            serviceName: sDef.name,
-            weight: weightNum,
-            addOns: ['fabcon'],
-            subtotal: calc.subtotal,
-            addOnTotal: calc.addOnTotal,
-            deliveryFee: 50,
-            totalAmount: Number(calc.grandTotal !== undefined ? calc.grandTotal : (calc.total || 0)),
-            paymentStatus: 'unpaid',
-            paymentMethod: 'Pay upon Doorstep Delivery',
-            status: 'reserved',
-            dropOffDate: date,
-            dropOffSlot: time,
-            isDelivery: true,
-            isOnlineReservation: true,
-            notes: notes || 'Doorstep Pickup & Delivery Order',
-            createdAt: new Date().toISOString(),
-            history: [
-                {
+        if (!targetOrder) {
+            const calc = LaundryStore.calculatePrice('wash-dry-fold', 5, ['fabcon'], true);
+            const newId = LaundryStore.generateJobOrderId();
+            targetOrder = {
+                id: newId,
+                customerName: name,
+                customerPhone: phone,
+                customerAddress: address,
+                serviceId: 'wash-dry-fold',
+                serviceName: (LAUNDRY_SERVICES['wash-dry-fold']?.name) || 'Wash - Dry - Fold (Regular)',
+                weight: 5,
+                addOns: ['fabcon'],
+                subtotal: calc.subtotal || 175,
+                addOnTotal: calc.addOnTotal || 20,
+                deliveryFee: calc.deliveryFee || 50,
+                totalAmount: Number(calc.grandTotal || calc.total || 245),
+                paymentStatus: 'unpaid',
+                paymentMethod: 'Pay on Pickup / Delivery',
+                status: 'reserved',
+                dropOffDate: date || '',
+                dropOffSlot: time || '',
+                notes: notes ? `Doorstep Pickup Request: ${notes}` : 'Doorstep Pickup Request (Weight TBD on pickup)',
+                isDelivery: true,
+                isOnlineReservation: true,
+                createdAt: new Date().toISOString(),
+                history: [{
                     status: 'reserved',
                     timestamp: new Date().toISOString(),
-                    note: `Doorstep pickup scheduled for ${date} (${time})`
-                }
-            ]
-        };
+                    note: `New doorstep pickup/delivery requested for ${date || 'scheduled date'} (${time}) — ${address}`
+                }]
+            };
+            if (typeof LaundryStore.createOrder === 'function') {
+                LaundryStore.createOrder(targetOrder);
+            } else {
+                LaundryStore.saveOrder(targetOrder);
+            }
+            LaundryStore.playAudioChime('success');
+            if (confirmModal) {
+                const cJo = document.getElementById('confirm-jo-num');
+                if (cJo) cJo.innerText = targetOrder.id;
+                confirmModal.classList.add('active');
+            } else {
+                showToast(`Pickup request registered! Your reference JO# is ${targetOrder.id}.`, 'success');
+            }
+            form.reset();
+            return;
+        }
 
-        // Save into main orders store and trigger notification
-        LaundryStore.saveOrder(newOrder);
-        LaundryStore.triggerNotification(newOrder, 'reserved');
+        const existingOrder = targetOrder;
+
+        existingOrder.customerName = existingOrder.customerName || name;
+        existingOrder.customerPhone = existingOrder.customerPhone || phone;
+        existingOrder.customerAddress = address;
+        existingOrder.isDelivery = true;
+        if (Number(existingOrder.deliveryFee || 0) === 0) {
+            existingOrder.deliveryFee = 50;
+            existingOrder.totalAmount = Number(existingOrder.subtotal || 0) + Number(existingOrder.addOnTotal || 0) + 50;
+        }
+        if (date) existingOrder.dropOffDate = date;
+        if (time) existingOrder.dropOffSlot = time;
+        if (notes) {
+            existingOrder.notes = existingOrder.notes
+                ? `${existingOrder.notes} | Delivery Note: ${notes}`
+                : `Delivery Note: ${notes}`;
+        }
+        existingOrder.history = existingOrder.history || [];
+        existingOrder.history.push({
+            status: existingOrder.status,
+            timestamp: new Date().toISOString(),
+            note: `Doorstep pickup/delivery requested for ${date || 'scheduled date'} (${time}) — ${address}`
+        });
+
+        LaundryStore.saveOrder(existingOrder);
         LaundryStore.playAudioChime('success');
 
-        // Show confirmation modal with official Job Order number
         const modal = document.getElementById('pickup-confirm-modal');
         if (modal) {
-            document.getElementById('confirm-req-id').innerText = newOrder.id;
+            document.getElementById('confirm-req-id').innerText = existingOrder.id;
             document.getElementById('confirm-req-name').innerText = name;
             document.getElementById('confirm-req-time').innerText = `${date} (${time})`;
             modal.classList.add('active');
         }
+
+        const newOrder = existingOrder;
 
         // Setup instant Track Now button inside pickup modal
         const trackPickupBtn = document.getElementById('btn-pickup-track-now');
@@ -689,8 +765,9 @@ function initPickupForm() {
             };
         }
 
-        showToast(`🎉 Doorstep Pickup Booked: ${newOrder.id}!`);
+        showToast(`Doorstep Pickup Booked: ${newOrder.id}!`);
         form.reset();
+        if (typeof applyCustomerAutofill === 'function') applyCustomerAutofill();
     });
 
     // Close modal
@@ -749,7 +826,9 @@ function showToast(message, type = 'info') {
 
     const toast = document.createElement('div');
     toast.className = 'toast';
-    const icon = type === 'error' ? '⚠️' : '🔔';
+    const icon = type === 'error'
+        ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
     toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
 
     container.appendChild(toast);
@@ -806,10 +885,10 @@ function initHeroTabs() {
 }
 
 /**
- * Compress an image file using HTML5 Canvas to prevent filling localStorage
- * Returns a promise resolving to base64 Data URL (~40-80KB JPEG)
+ * Compress an image file using HTML5 Canvas to prevent filling localStorage / Supabase DB
+ * Returns a promise resolving to base64 Data URL (~25-40KB JPEG)
  */
-function compressImageFile(file, maxWidth = 800, maxHeight = 800, quality = 0.75) {
+function compressImageFile(file, maxWidth = 650, maxHeight = 650, quality = 0.6) {
     return new Promise((resolve, reject) => {
         if (!file || !file.type.startsWith('image/')) {
             reject(new Error('File is not a valid image'));
@@ -1039,11 +1118,26 @@ function initReserveSlotForm() {
         });
     });
 
+    if (window.LaundryStore && LaundryStore.bindPhPhoneInput) {
+        LaundryStore.bindPhPhoneInput(document.getElementById('res-phone'));
+    }
+
     // Form submission
     form.addEventListener('submit', (e) => {
         e.preventDefault();
+        if (window.LaundryStore && LaundryStore.getCurrentCustomer && !LaundryStore.getCurrentCustomer()) {
+            showToast('Please sign in or register first before reserving a slot.', 'error');
+            document.getElementById('customer-auth-modal')?.classList.add('active');
+            return;
+        }
         const name = document.getElementById('res-name')?.value.trim();
-        const phone = document.getElementById('res-phone')?.value.trim();
+        const rawPhone = document.getElementById('res-phone')?.value.trim();
+        const phone = (window.LaundryStore && LaundryStore.normalizePhPhone) ? LaundryStore.normalizePhPhone(rawPhone) : rawPhone;
+        if (!phone) {
+            showToast('Please enter a valid 11-digit PH SIM number (e.g. 09171234567).', 'error');
+            document.getElementById('res-phone')?.focus();
+            return;
+        }
         const sId = serviceSelect?.value || 'wash-dry-fold';
         const weight = parseFloat(weightInput?.value) || 6.0;
         const date = dateInput?.value || today;
@@ -1082,20 +1176,28 @@ function initReserveSlotForm() {
         let proofImage = null;
 
         if (payMethod === 'gcash') {
-            refNumber = document.getElementById('res-gcash-ref')?.value.trim();
+            refNumber = (document.getElementById('res-gcash-ref')?.value || '').trim();
+            if (!refNumber) {
+                alert('Please enter your GCash Reference Number so staff can verify your payment.');
+                document.getElementById('res-gcash-ref')?.focus();
+                return;
+            }
             proofImage = gcashProofData;
-            const parts = [];
-            if (refNumber) parts.push(`Ref: ${refNumber}`);
-            if (proofImage) parts.push('📸 Screenshot Attached');
-            paymentMethodLabel = parts.length > 0 ? `GCash (${parts.join(', ')})` : 'GCash Online Payment';
+            const parts = [`Ref: ${refNumber}`];
+            if (proofImage) parts.push('Screenshot Attached');
+            paymentMethodLabel = `GCash (${parts.join(', ')})`;
             paymentStatus = 'pending_verification';
         } else if (payMethod === 'maya') {
-            refNumber = document.getElementById('res-maya-ref')?.value.trim();
+            refNumber = (document.getElementById('res-maya-ref')?.value || '').trim();
+            if (!refNumber) {
+                alert('Please enter your Maya Reference Number so staff can verify your payment.');
+                document.getElementById('res-maya-ref')?.focus();
+                return;
+            }
             proofImage = mayaProofData;
-            const parts = [];
-            if (refNumber) parts.push(`Ref: ${refNumber}`);
-            if (proofImage) parts.push('📸 Screenshot Attached');
-            paymentMethodLabel = parts.length > 0 ? `Maya (${parts.join(', ')})` : 'Maya Online Payment';
+            const parts = [`Ref: ${refNumber}`];
+            if (proofImage) parts.push('Screenshot Attached');
+            paymentMethodLabel = `Maya (${parts.join(', ')})`;
             paymentStatus = 'pending_verification';
         }
 
@@ -1150,7 +1252,7 @@ function initReserveSlotForm() {
         const ticketPayElem = document.getElementById('ticket-payment-method');
         if (ticketPayElem) {
             ticketPayElem.innerText = (paymentStatus === 'pending_verification') 
-                ? `⏳ ${paymentMethodLabel} (Pending Staff Verification)` 
+                ? `${paymentMethodLabel} (Pending Staff Verification)` 
                 : paymentMethodLabel;
         }
         const ticketInstrElem = document.getElementById('ticket-instructions');
@@ -1412,6 +1514,11 @@ function initContactForm() {
 
     form.addEventListener('submit', function (e) {
         e.preventDefault();
+        if (window.LaundryStore && LaundryStore.getCurrentCustomer && !LaundryStore.getCurrentCustomer()) {
+            showToast('Please sign in or register first before requesting pickup/delivery.', 'error');
+            document.getElementById('customer-auth-modal')?.classList.add('active');
+            return;
+        }
 
         const isAnon = anonToggle ? anonToggle.checked : false;
         const name = isAnon ? 'Anonymous Customer' : document.getElementById('inq-name').value.trim();
@@ -1516,11 +1623,16 @@ function initFeedbackModalListeners() {
         form.addEventListener('submit', function (e) {
             e.preventDefault();
             const jo = document.getElementById('feedback-modal-jo')?.innerText.trim();
+            if (jo && LaundryStore.hasSubmittedFeedback(jo)) {
+                modal?.classList.remove('active');
+                showToast(`You have already submitted a rating for ${jo}.`, 'info');
+                return;
+            }
             const order = LaundryStore.getOrderById(jo);
             const rating = parseInt(ratingInput?.value, 10) || 5;
             const comment = document.getElementById('feedback-comment')?.value.trim();
 
-            LaundryStore.saveFeedback({
+            const saved = LaundryStore.saveFeedback({
                 orderId: jo,
                 customerName: order ? order.customerName : 'Valued Customer',
                 customerPhone: order ? order.customerPhone : '',
@@ -1528,6 +1640,11 @@ function initFeedbackModalListeners() {
                 rating: rating,
                 comment: comment
             });
+            if (!saved) {
+                modal?.classList.remove('active');
+                showToast(`You have already submitted a rating for ${jo}.`, 'info');
+                return;
+            }
 
             if (window.LaundryStore && LaundryStore.playAudioChime) {
                 LaundryStore.playAudioChime('ready');
@@ -1609,5 +1726,419 @@ function initMobileNavOptimization() {
     }
 }
 
+/**
+ * CUSTOMER AUTHENTICATION, AUTO-FILL & MY ORDERS
+ */
+function applyCustomerAutofill() {
+    if (!window.LaundryStore || !LaundryStore.getCurrentCustomer) return;
+    const cust = LaundryStore.getCurrentCustomer();
+    if (!cust) return;
+
+    const resName = document.getElementById('res-name');
+    const resPhone = document.getElementById('res-phone');
+    if (resName && !resName.value) resName.value = cust.fullName || '';
+    if (resPhone && !resPhone.value) resPhone.value = cust.phone || '';
+
+    const reqName = document.getElementById('req-name');
+    const reqPhone = document.getElementById('req-phone');
+    const reqAddr = document.getElementById('req-address');
+    if (reqName && !reqName.value) reqName.value = cust.fullName || '';
+    if (reqPhone && !reqPhone.value) reqPhone.value = cust.phone || '';
+    if (reqAddr && !reqAddr.value && cust.address) reqAddr.value = cust.address;
+}
+
+function updateCustomerNavState() {
+    const authBtn = document.getElementById('btn-customer-auth-open');
+    const badge = document.getElementById('customer-session-badge');
+    const nameEl = document.getElementById('customer-nav-name');
+    const cust = (window.LaundryStore && LaundryStore.getCurrentCustomer) ? LaundryStore.getCurrentCustomer() : null;
+
+    if (cust) {
+        if (authBtn) authBtn.style.display = 'none';
+        if (badge) badge.style.display = 'inline-flex';
+        if (nameEl) nameEl.textContent = (cust.fullName || 'Customer').split(' ')[0];
+        applyCustomerAutofill();
+    } else {
+        if (authBtn) authBtn.style.display = 'inline-flex';
+        if (badge) badge.style.display = 'none';
+        const authModal = document.getElementById('customer-auth-modal');
+        if (authModal) authModal.classList.add('active');
+    }
+}
+
+function renderCustomerOrdersModal() {
+    const listEl = document.getElementById('customer-orders-list');
+    const subEl = document.getElementById('cust-orders-subtitle');
+    if (!listEl || !window.LaundryStore) return;
+
+    const cust = LaundryStore.getCurrentCustomer();
+    if (!cust) return;
+
+    if (subEl) subEl.textContent = `Signed in as ${cust.fullName} (${cust.phone})`;
+    const orders = LaundryStore.getCustomerOrders ? LaundryStore.getCustomerOrders(cust.phone) : [];
+    listEl.innerHTML = '';
+
+    if (orders.length === 0) {
+        listEl.innerHTML = `<div style="text-align: center; padding: 1.5rem; color: #64748b; font-size: 0.85rem;">No laundry orders found for ${cust.phone} yet. Reserve a slot to get started!</div>`;
+        return;
+    }
+
+    orders.forEach(o => {
+        const sDef = ORDER_STATUSES.find(s => s.key === o.status) || {};
+        const item = document.createElement('div');
+        item.style.cssText = 'padding: 0.85rem 1rem; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;';
+        item.innerHTML = `
+            <div>
+                <div style="font-family: monospace; font-weight: 800; color: #1d4ed8; font-size: 0.92rem;">${o.id}</div>
+                <div style="font-size: 0.8rem; color: #334155; font-weight: 600;">${o.serviceName || 'Laundry Service'} (${o.weight || 5} kg)</div>
+                <div style="font-size: 0.74rem; color: #64748b;">Status: <strong>${sDef.label || o.status}</strong> &bull; ₱${Number(o.totalAmount || 0).toFixed(2)} (${(o.paymentStatus || 'unpaid').toUpperCase()})</div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm btn-track-from-myorders" data-jo="${o.id}" style="font-size: 0.76rem; font-weight: 700;">Track</button>
+        `;
+        listEl.appendChild(item);
+    });
+}
+
+function initCustomerAuth() {
+    const authModal = document.getElementById('customer-auth-modal');
+    const ordersModal = document.getElementById('customer-orders-modal');
+    const openAuthBtn = document.getElementById('btn-customer-auth-open');
+    const closeAuthBtn = document.getElementById('btn-close-customer-auth');
+    const myOrdersBtn = document.getElementById('btn-customer-my-orders');
+    const closeOrdersBtn = document.getElementById('btn-close-customer-orders');
+    const logoutBtn = document.getElementById('btn-customer-logout');
+
+    const tabSignIn = document.getElementById('tab-cust-signin');
+    const tabRegister = document.getElementById('tab-cust-register');
+    const signInForm = document.getElementById('customer-signin-form');
+    const registerForm = document.getElementById('customer-register-form');
+    const resetForm = document.getElementById('customer-reset-form');
+    const forgotBtn = document.getElementById('btn-open-cust-forgot');
+    const backSignInBtn = document.getElementById('btn-back-cust-signin');
+
+    if (window.LaundryStore && LaundryStore.bindPhPhoneInput) {
+        LaundryStore.bindPhPhoneInput(document.getElementById('cust-login-phone'));
+        LaundryStore.bindPhPhoneInput(document.getElementById('cust-reg-phone'));
+        LaundryStore.bindPhPhoneInput(document.getElementById('cust-reset-phone'));
+    }
+
+    // Show/Hide Password eye toggles
+    document.querySelectorAll('.btn-toggle-pw').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-target');
+            const input = document.getElementById(targetId);
+            if (!input) return;
+            input.type = input.type === 'password' ? 'text' : 'password';
+        });
+    });
+
+    const switchAuthTab = (mode) => {
+        const isSignIn = mode === 'signin';
+        const isReset = mode === 'reset';
+        if (signInForm) signInForm.style.display = isSignIn ? 'block' : 'none';
+        if (registerForm) registerForm.style.display = mode === 'register' ? 'block' : 'none';
+        if (resetForm) resetForm.style.display = isReset ? 'block' : 'none';
+        if (tabSignIn) {
+            tabSignIn.style.background = isSignIn ? '#ffffff' : 'transparent';
+            tabSignIn.style.color = isSignIn ? '#0f172a' : '#64748b';
+        }
+        if (tabRegister) {
+            tabRegister.style.background = mode === 'register' ? '#ffffff' : 'transparent';
+            tabRegister.style.color = mode === 'register' ? '#0f172a' : '#64748b';
+        }
+    };
+
+    if (tabSignIn) tabSignIn.addEventListener('click', () => switchAuthTab('signin'));
+    if (tabRegister) tabRegister.addEventListener('click', () => switchAuthTab('register'));
+    if (forgotBtn) forgotBtn.addEventListener('click', () => switchAuthTab('reset'));
+    if (backSignInBtn) backSignInBtn.addEventListener('click', () => switchAuthTab('signin'));
+
+    if (resetForm) {
+        resetForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const phone = document.getElementById('cust-reset-phone').value;
+            const fullName = document.getElementById('cust-reset-name').value;
+            const newPassword = document.getElementById('cust-reset-password').value;
+            const res = await LaundryStore.resetCustomerPassword({ phone, fullName, newPassword });
+            if (!res.success) {
+                showToast(res.message, 'error');
+                return;
+            }
+            resetForm.reset();
+            switchAuthTab('signin');
+            showToast(res.message, 'success');
+        });
+    }
+
+    if (openAuthBtn && authModal) {
+        openAuthBtn.addEventListener('click', () => {
+            switchAuthTab('signin');
+            authModal.classList.add('active');
+        });
+    }
+    if (closeAuthBtn && authModal) {
+        closeAuthBtn.addEventListener('click', () => authModal.classList.remove('active'));
+    }
+    const browseGuideBtn = document.getElementById('btn-browse-guide-first');
+    if (browseGuideBtn && authModal) {
+        browseGuideBtn.addEventListener('click', () => {
+            authModal.classList.remove('active');
+            document.getElementById('guide-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    }
+
+    if (signInForm) {
+        signInForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = signInForm.querySelector('button[type="submit"]');
+            if (btn) { btn.disabled = true; btn.textContent = 'Signing in...'; }
+            try {
+                const phone = document.getElementById('cust-login-phone').value;
+                const password = document.getElementById('cust-login-password').value;
+                const res = await LaundryStore.loginCustomer(phone, password);
+                if (!res.success) {
+                    showToast(res.message, 'error');
+                    return;
+                }
+                authModal.classList.remove('active');
+                signInForm.reset();
+                updateCustomerNavState();
+                showToast(`Welcome back, ${res.customer.fullName}! Your details are auto-filled.`, 'success');
+            } catch (err) {
+                console.error('Customer sign-in error:', err);
+                showToast('Sign-in failed. Please refresh the page and try again.', 'error');
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = 'Sign In'; }
+            }
+        });
+    }
+
+    if (registerForm) {
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = registerForm.querySelector('button[type="submit"]');
+            if (btn) { btn.disabled = true; btn.textContent = 'Creating Account...'; }
+            try {
+                const fullName = document.getElementById('cust-reg-name').value;
+                const phone = document.getElementById('cust-reg-phone').value;
+                const address = document.getElementById('cust-reg-address').value;
+                const password = document.getElementById('cust-reg-password').value;
+                const res = await LaundryStore.registerCustomer({ fullName, phone, address, password });
+                if (!res.success) {
+                    showToast(res.message, 'error');
+                    return;
+                }
+                authModal.classList.remove('active');
+                registerForm.reset();
+                updateCustomerNavState();
+                showToast(`Account created! Welcome, ${res.customer.fullName}.`, 'success');
+            } catch (err) {
+                console.error('Customer register error:', err);
+                showToast('Registration failed. Please refresh the page and try again.', 'error');
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = 'Create Customer Account'; }
+            }
+        });
+    }
+
+    if (myOrdersBtn && ordersModal) {
+        myOrdersBtn.addEventListener('click', () => {
+            renderCustomerOrdersModal();
+            ordersModal.classList.add('active');
+        });
+    }
+    if (closeOrdersBtn && ordersModal) {
+        closeOrdersBtn.addEventListener('click', () => ordersModal.classList.remove('active'));
+    }
+
+    const ordersList = document.getElementById('customer-orders-list');
+    if (ordersList) {
+        ordersList.addEventListener('click', (e) => {
+            const btn = e.target.closest('.btn-track-from-myorders');
+            if (!btn) return;
+            const jo = btn.getAttribute('data-jo');
+            if (ordersModal) ordersModal.classList.remove('active');
+            if (window.switchHeroTab) window.switchHeroTab('track');
+            const trackInput = document.getElementById('track-jo-input');
+            if (trackInput) trackInput.value = jo;
+            renderOrderTracking(jo, true);
+        });
+    }
+
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', () => {
+            LaundryStore.logoutCustomer();
+            updateCustomerNavState();
+            showToast('Signed out of customer account.', 'info');
+        });
+    }
+
+    window.addEventListener('aquart_customer_auth_changed', updateCustomerNavState);
+    updateCustomerNavState();
+}
+
+function initLegalPrivacyModal() {
+    const modal = document.getElementById('legal-privacy-modal');
+    const closeBtn = document.getElementById('btn-close-legal-modal');
+    if (!modal) return;
+
+    document.querySelectorAll('[data-open-legal]').forEach(el => {
+        el.addEventListener('click', (e) => {
+            e.preventDefault();
+            modal.classList.add('active');
+        });
+    });
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', () => modal.classList.remove('active'));
+    }
+}
+
+function applyStationSettingsToDom() {
+    if (!window.LaundryStore || !LaundryStore.getStationSettings) return;
+    if (LaundryStore.applyStationSettingsToServices) LaundryStore.applyStationSettingsToServices();
+    const s = LaundryStore.getStationSettings();
+
+    const phoneSpan = document.querySelector('.nav-phone-btn span');
+    if (phoneSpan && s.phone) phoneSpan.textContent = s.phone;
+    const contactPhone = document.getElementById('contact-station-phone');
+    if (contactPhone && s.phone) contactPhone.textContent = `${s.phone} (Hotline)`;
+    const footerPhone = document.getElementById('footer-station-phone');
+    if (footerPhone && s.phone) footerPhone.textContent = `Hotline: ${s.phone}`;
+
+    const contactAddr = document.getElementById('contact-station-address');
+    if (contactAddr && s.address) contactAddr.textContent = s.address;
+    const footerAddr = document.getElementById('footer-station-address');
+    if (footerAddr && s.address) footerAddr.textContent = s.address;
+
+    // Update Estimator service card rates
+    const prices = s.prices || {};
+    Object.keys(prices).forEach(k => {
+        const card = document.querySelector(`.service-card-select[data-service="${k}"] .service-rate`);
+        if (card) {
+            card.textContent = `₱${prices[k]} / ${k === 'dry-cleaning' ? 'load' : 'kg'}`;
+        }
+    });
+
+    // Update Services Catalog cards (Pic 1)
+    const minMap = { 'wash-dry-fold': '/ kg (Min 5kg)', 'wash-dry-press': '/ kg (Min 4kg)', 'dry-cleaning': '/ load / piece', 'heavy-comforter': '/ kg (Min 4kg)' };
+    Object.keys(prices).forEach(k => {
+        const cat = document.querySelector(`[data-catalog-price="${k}"]`);
+        if (cat) {
+            cat.innerHTML = `₱${prices[k]} <span style="font-size: 0.8rem; font-weight: 600; color: #64748b;">${minMap[k] || '/ kg'}</span>`;
+        }
+    });
+
+    // Update Add-ons prices in Reserve Slot & Estimator (Pic 2)
+    const addons = s.addons || {};
+    const addonLabels = {
+        fabcon: `Downy Fabcon (+₱${addons.fabcon != null ? addons.fabcon : 20})`,
+        bleach: `Oxygen Bleach (+₱${addons.bleach != null ? addons.bleach : 25})`,
+        rush: `Express Rush (+₱${addons.rush != null ? addons.rush : 50})`,
+        ecobag: `Eco Laundry Bag (+₱${addons.ecobag != null ? addons.ecobag : 25})`
+    };
+    Object.keys(addonLabels).forEach(k => {
+        const lbl = document.getElementById(`res-addon-lbl-${k}`);
+        if (lbl) lbl.textContent = addonLabels[k];
+    });
+    ['fabcon', 'bleach', 'rush', 'ecobag', 'delivery'].forEach(k => {
+        const estEl = document.getElementById(`est-addon-price-${k}`);
+        if (estEl && addons[k] != null) estEl.textContent = `+₱${addons[k]}`;
+    });
+
+    // Update Reserve dropdown labels
+    const resSelect = document.getElementById('res-service');
+    if (resSelect) {
+        const map = {
+            'wash-dry-fold': `Wash - Dry - Fold (₱${prices['wash-dry-fold'] || 35}/kg • Min 5kg)`,
+            'wash-dry-press': `Wash - Dry - Press (₱${prices['wash-dry-press'] || 55}/kg • Steam Ironing)`,
+            'dry-cleaning': `Dry Cleaning Special Care (₱${prices['dry-cleaning'] || 120}/load)`,
+            'heavy-comforter': `Comforter & Heavy Blankets (₱${prices['heavy-comforter'] || 65}/kg)`
+        };
+        Array.from(resSelect.options).forEach(opt => {
+            if (map[opt.value]) opt.textContent = map[opt.value];
+        });
+    }
+}
+
+window.addEventListener('storage', (e) => {
+    if (e.key === 'freshwave_settings' || e.key === 'freshwave_settings_sync') {
+        applyStationSettingsToDom();
+    }
+});
+
 window.showToast = showToast;
 window.renderOrderTracking = renderOrderTracking;
+
+// P4: Bilingual Language Toggle (English / Bisaya-Tagalog)
+(function initBilingualToggle() {
+    const btn = document.getElementById('btn-lang-toggle');
+    const label = document.getElementById('lang-toggle-label');
+    if (!btn) return;
+
+    const dict = {
+        en: {
+            nav_home: 'Home',
+            nav_track: 'Track',
+            nav_reserve: 'Reserve',
+            nav_services: 'Services',
+            nav_more: 'More ▾',
+            nav_estimator: 'Estimator',
+            nav_guide: 'Guide',
+            nav_about: 'About Us',
+            nav_faq: 'FAQ',
+            nav_contact: 'Contact',
+            faq_title: 'Frequently Asked Questions (FAQ)',
+            faq_subtitle: 'Quick answers about receipts, tracking, payment verification, and unclaimed laundry',
+            faq_q1: 'What if I lost my printed receipt or Job Order number?',
+            faq_a1: 'Visit our counter with a valid ID and the mobile number used during drop-off. Our cashier can look up your order under your name or phone number and reprint your ticket.',
+            faq_q2: 'My Job Order number says "Not Found". What should I do?',
+            faq_a2: 'Double-check the format (e.g., JO-2026-1081). Newly logged orders may take a few seconds to sync across devices. If it still does not appear, message us via the Contact Desk or call our hotline.',
+            faq_q3: 'What is your policy for unclaimed laundry?',
+            faq_a3: 'We send SMS reminders when your laundry is ready for pickup. Items left unclaimed for more than 14 days may be moved to long-term storage; after 30 days, Aquart Laundry reserves the right to apply a minimal storage fee or dispose of unclaimed items in accordance with store policy.',
+            faq_q4: 'How does GCash / Maya payment verification work?',
+            faq_a4: 'When reserving with GCash or Maya, enter your Reference Number (required) and optionally attach a screenshot. Your order starts as "Pending Verification" until our cashier confirms the transfer and marks it PAID.'
+        },
+        bi: {
+            nav_home: 'Home',
+            nav_track: 'I-track',
+            nav_reserve: 'Magpareserve',
+            nav_services: 'Serbisyo',
+            nav_more: 'Uban pa ▾',
+            nav_estimator: 'Estimator',
+            nav_guide: 'Giya',
+            nav_about: 'Mahitungod',
+            nav_faq: 'FAQ',
+            nav_contact: 'Kontak',
+            faq_title: 'Kanunay Gipangutana (FAQ)',
+            faq_subtitle: 'Dali nga tubag bahin sa resibo, tracking, pag-verify sa bayad, ug wala makuha nga labada',
+            faq_q1: 'Unsaon kung nawala akong resibo o Job Order number?',
+            faq_a1: 'Adto lang sa counter dala ang valid ID ug ang mobile number nga imong gigamit. Pangitaon sa among cashier ang imong order pinaagi sa imong pangalan o numero.',
+            faq_q2: 'Nag-ingon og "Not Found" akong Job Order number. Unsa akong buhaton?',
+            faq_a2: 'Susiha ang format (pananglitan: JO-2026-1081). Ang bag-ong order mahimong maghulat og pipila ka segundo aron ma-sync. Kung wala gihapon, kontaka mi sa hotline o Contact Desk.',
+            faq_q3: 'Unsa ang patakaran sa wala makuha nga labada?',
+            faq_a3: 'Magpadala mi og SMS kung ready for pickup na. Kung molapas sa 14 ka adlaw, ibalhin kini sa storage; human sa 30 ka adlaw, mahimong adunay gamay nga storage fee o sundon ang store policy.',
+            faq_q4: 'Giunsa pag-verify ang GCash / Maya nga bayad?',
+            faq_a4: 'I-type ang imong Reference Number (kinahanglan) ug optional ang pag-attach og screenshot. "Pending Verification" una kini hangtod ma-confirm sa cashier nga PAID.'
+        }
+    };
+
+    let currentLang = localStorage.getItem('aquart_lang') || 'en';
+    function applyLang(lang) {
+        currentLang = lang;
+        localStorage.setItem('aquart_lang', lang);
+        const table = dict[lang] || dict.en;
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (table[key]) el.textContent = table[key];
+        });
+        if (label) label.textContent = lang === 'en' ? 'EN' : 'BIS';
+        // Close More menu on selection
+        document.querySelectorAll('.nav-more-details').forEach(d => d.removeAttribute('open'));
+    }
+
+    btn.addEventListener('click', () => {
+        applyLang(currentLang === 'en' ? 'bi' : 'en');
+    });
+    if (currentLang === 'bi') applyLang('bi');
+})();
