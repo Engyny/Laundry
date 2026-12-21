@@ -17,10 +17,7 @@
         <div class="navbar-container">
             <a href="index.html" class="brand-logo">
                 <div class="brand-drop-icon" title="Aquart Laundry Station">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
-                        <path d="M12 12a3 3 0 1 0 3-3"></path>
-                    </svg>
+                    <img src="images/logo.svg" alt="Aquart Laundry Logo">
                 </div>
                 <div class="brand-title-wrap">
                     <div class="brand-title-text">Aquart <span>Laundry</span></div>
@@ -30,21 +27,40 @@
 
             <nav>
                 <ul class="nav-links" id="main-nav-links">
-                    <li><a href="#hero-section" class="nav-link active" data-nav="home">Home</a></li>
-                    <li><a href="javascript:void(0)" id="nav-reserve-link" class="nav-link" data-nav="reserve">Reserve Slot</a></li>
-                    <li><a href="javascript:void(0)" id="nav-track-link" class="nav-link" data-nav="track">Track Order</a></li>
-                    <li><a href="#services-section" class="nav-link" data-nav="services">Services & Pricing</a></li>
-                    <li><a href="#estimator-section" class="nav-link" data-nav="estimator">Price Estimator</a></li>
-                    <li><a href="#contact-section" class="nav-link" data-nav="contact">Contact Us</a></li>
+                    <li><a href="#hero-section" class="nav-link active" data-nav="home" data-i18n="nav_home">Home</a></li>
+                    <li><a href="javascript:void(0)" id="nav-track-link" class="nav-link" data-nav="track" data-i18n="nav_track">Track</a></li>
+                    <li><a href="javascript:void(0)" id="nav-reserve-link" class="nav-link" data-nav="reserve" data-i18n="nav_reserve">Reserve</a></li>
+                    <li><a href="#services-section" class="nav-link" data-nav="services" data-i18n="nav_services">Services</a></li>
+                    <li class="nav-more-wrap">
+                        <details class="nav-more-details">
+                            <summary class="nav-link" style="list-style: none; cursor: pointer;" data-i18n="nav_more">More ▾</summary>
+                            <ul class="nav-more-menu">
+                                <li><a href="#estimator-section" class="nav-link" data-nav="estimator" data-i18n="nav_estimator">Estimator</a></li>
+                                <li><a href="#guide-section" class="nav-link" data-nav="guide" data-i18n="nav_guide">Guide</a></li>
+                                <li><a href="#about-section" class="nav-link" data-nav="about" data-i18n="nav_about">About Us</a></li>
+                                <li><a href="#faq-section" class="nav-link" data-nav="faq" data-i18n="nav_faq">FAQ</a></li>
+                                <li><a href="#contact-section" class="nav-link" data-nav="contact" data-i18n="nav_contact">Contact</a></li>
+                            </ul>
+                        </details>
+                    </li>
                 </ul>
             </nav>
 
-            <div style="display: flex; align-items: center; gap: 0.6rem;">
-                <span class="live-sync-pill" title="Live multi-tab sync active via BroadcastChannel">
-                    <span class="live-sync-dot"></span>
-                    <span>Live Sync Active</span>
-                </span>
-                <a href="#contact-section" class="btn btn-outline btn-sm nav-phone-btn" style="font-weight: 700; border-radius: 9999px; padding: 0.45rem 1rem; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 0.4rem; color: #0284c7; border-color: #bae6fd; background: #f0f9ff;">
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <!-- Bilingual Language Toggle -->
+                <button type="button" id="btn-lang-toggle" class="lang-toggle-btn" title="Switch language (English / Bisaya-Tagalog)" aria-label="Switch language">
+                    <span id="lang-toggle-label">EN</span>
+                </button>
+                <!-- Customer Sign In / Account Controls -->
+                <button type="button" id="btn-customer-auth-open" class="btn btn-sm" style="font-weight: 700; border-radius: 9999px; padding: 0.45rem 0.95rem; font-size: 0.8rem; background: #1d4ed8; color: #ffffff; border: 1px solid #2563eb; cursor: pointer; white-space: nowrap; flex-shrink: 0;">
+                    Sign In / Register
+                </button>
+                <div id="customer-session-badge" style="display: none; align-items: center; gap: 0.45rem; background: #1e293b; border: 1px solid #334155; border-radius: 9999px; padding: 0.25rem 0.4rem 0.25rem 0.75rem; white-space: nowrap; flex-shrink: 0;">
+                    <span id="customer-nav-name" style="font-size: 0.78rem; font-weight: 700; color: #f8fafc; white-space: nowrap;">Customer</span>
+                    <button type="button" id="btn-customer-my-orders" style="background: #1d4ed8; color: #fff; border: none; border-radius: 9999px; padding: 0.25rem 0.6rem; font-size: 0.72rem; font-weight: 700; cursor: pointer;">My Orders</button>
+                    <button type="button" id="btn-customer-logout" title="Sign out" style="background: transparent; color: #fca5a5; border: none; padding: 0.2rem 0.45rem; font-size: 0.72rem; font-weight: 700; cursor: pointer;">Logout</button>
+                </div>
+                <a href="#contact-section" class="btn btn-outline btn-sm nav-phone-btn" style="font-weight: 700; border-radius: 9999px; padding: 0.45rem 0.9rem; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 0.4rem; color: #1d4ed8; border-color: #bfdbfe; background: #eff6ff; white-space: nowrap; flex-shrink: 0;">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
                         <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
                     </svg>
@@ -66,10 +82,7 @@
         <div class="mobile-drawer-header">
             <div style="display: flex; align-items: center; gap: 0.65rem;">
                 <div class="brand-drop-icon" style="width: 38px; height: 38px; border-radius: 10px;">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
-                        <path d="M12 12a3 3 0 1 0 3-3"></path>
-                    </svg>
+                    <img src="images/logo.svg" alt="Aquart Laundry Logo">
                 </div>
                 <div class="brand-title-text" style="font-size: 1.3rem;">Aquart <span>Laundry</span></div>
             </div>
@@ -107,6 +120,18 @@
                 </a>
             </li>
             <li>
+                <a href="#guide-section" class="mobile-drawer-link" data-nav="guide">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                    <span>First-Time Guide</span>
+                </a>
+            </li>
+            <li>
+                <a href="#about-section" class="mobile-drawer-link" data-nav="about">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                    <span>About Us</span>
+                </a>
+            </li>
+            <li>
                 <a href="#contact-section" class="mobile-drawer-link" data-nav="contact">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
                     <span>Contact Us</span>
@@ -116,12 +141,6 @@
                 <a href="tracker.html" class="mobile-drawer-link" style="color: #0284c7; font-weight: 700;">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
                     <span>Full Mobile Tracker Pass</span>
-                </a>
-            </li>
-            <li>
-                <a href="staff.html" class="mobile-drawer-link" style="color: #64748b; font-size: 0.85rem;">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                    <span>Staff Operations</span>
                 </a>
             </li>
         </ul>
@@ -158,7 +177,7 @@
                                 <circle cx="11" cy="11" r="8"></circle>
                                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                             </svg>
-                            <span>Track Order</span>
+                            <span>Track Number</span>
                         </button>
                         <button type="button" class="hero-tab-btn" id="tab-btn-reserve" data-pane="pane-reserve">
                             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -186,24 +205,18 @@
                             </button>
                         </div>
 
-                        <!-- Dynamic Active Order Chips -->
-                        <div class="hero-quick-demo" id="hero-quick-chips-wrap" style="align-items: center;">
-                            <span class="quick-demo-label" style="flex-shrink: 0;">Active orders:</span>
-                            <div id="dynamic-chips-container" style="display: inline-flex; gap: 0.4rem; flex-wrap: wrap;"></div>
-                        </div>
-
                         <!-- Instant Live Status Card (Appears immediately when tracked) -->
                         <div id="hero-instant-status" style="margin-top: 1rem; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 14px; padding: 1rem; display: none;">
                             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
                                 <div>
                                     <div style="font-size: 0.7rem; font-weight: 700; color: #166534; text-transform: uppercase;">Job Order Found</div>
-                                    <div id="instant-jo-id" style="font-family: monospace; font-size: 1.35rem; font-weight: 800; color: #0284c7;">JO-2026-104</div>
+                                    <div id="instant-jo-id" style="font-family: monospace; font-size: 1.35rem; font-weight: 800; color: #0284c7;">---</div>
                                 </div>
-                                <div id="instant-status-badge" class="status-badge status-ready">Ready for Pickup</div>
+                                <div id="instant-status-badge" class="status-badge status-ready">---</div>
                             </div>
                             <div style="font-size: 0.84rem; color: #334155; line-height: 1.45; margin-bottom: 0.75rem;">
-                                Customer: <strong id="instant-customer">Maria Santos</strong> • <span id="instant-service">Wash-Dry-Fold</span> (<span id="instant-weight">6.5 kg</span>)<br>
-                                Total: <strong id="instant-total" style="color: #0284c7;">₱247.50</strong> • Status: <span id="instant-status-text" style="font-weight: 700;">Ready for Pickup</span>
+                                Customer: <strong id="instant-customer">---</strong> • <span id="instant-service">---</span> (<span id="instant-weight">-- kg</span>)<br>
+                                Total: <strong id="instant-total" style="color: #0284c7;">₱0.00</strong> • Status: <span id="instant-status-text" style="font-weight: 700;">---</span>
                             </div>
                             <button type="button" id="btn-scroll-to-tracker" class="btn btn-primary btn-sm btn-block" style="padding: 0.65rem; font-size: 0.88rem; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 0.4rem;">
                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -247,7 +260,7 @@
                                 </div>
                                 <div class="reserve-field">
                                     <label class="reserve-label" for="res-phone">Mobile Phone (SMS): *</label>
-                                    <input type="tel" id="res-phone" class="reserve-input" placeholder="e.g. 0917-123-4567" required>
+                                    <input type="tel" id="res-phone" class="reserve-input" placeholder="e.g. 09171234567" maxlength="11" inputmode="numeric" pattern="(09\d{9}|\+639\d{9})" title="Enter a valid 11-digit PH mobile number (e.g. 09171234567)" required>
                                 </div>
                             </div>
 
@@ -337,19 +350,19 @@
                                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.45rem;">
                                     <label class="addon-checkbox-label" style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: #334155; cursor: pointer; background: white; padding: 0.35rem 0.55rem; border-radius: 8px; border: 1px solid #cbd5e1;">
                                         <input type="checkbox" id="res-addon-fabcon" value="fabcon" class="res-addon-checkbox" checked>
-                                        <span>Downy Fabcon (+₱20)</span>
+                                        <span id="res-addon-lbl-fabcon">Downy Fabcon (+₱20)</span>
                                     </label>
                                     <label class="addon-checkbox-label" style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: #334155; cursor: pointer; background: white; padding: 0.35rem 0.55rem; border-radius: 8px; border: 1px solid #cbd5e1;">
                                         <input type="checkbox" id="res-addon-bleach" value="bleach" class="res-addon-checkbox">
-                                        <span>Oxygen Bleach (+₱25)</span>
+                                        <span id="res-addon-lbl-bleach">Oxygen Bleach (+₱25)</span>
                                     </label>
                                     <label class="addon-checkbox-label" style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: #334155; cursor: pointer; background: white; padding: 0.35rem 0.55rem; border-radius: 8px; border: 1px solid #cbd5e1;">
                                         <input type="checkbox" id="res-addon-rush" value="rush" class="res-addon-checkbox">
-                                        <span>Express Rush (+₱50)</span>
+                                        <span id="res-addon-lbl-rush">Express Rush (+₱50)</span>
                                     </label>
                                     <label class="addon-checkbox-label" style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: #334155; cursor: pointer; background: white; padding: 0.35rem 0.55rem; border-radius: 8px; border: 1px solid #cbd5e1;">
                                         <input type="checkbox" id="res-addon-ecobag" value="ecobag" class="res-addon-checkbox">
-                                        <span>Eco Laundry Bag (+₱25)</span>
+                                        <span id="res-addon-lbl-ecobag">Eco Laundry Bag (+₱25)</span>
                                     </label>
                                 </div>
                             </div>
@@ -371,7 +384,7 @@
                                         <div style="background: #005ce6; color: white; font-weight: 900; font-size: 0.75rem; padding: 2px 7px; border-radius: 6px;">GCash</div>
                                         <strong style="font-size: 0.82rem; color: #1e3a8a;">Scan GCash QR o Send Transfer</strong>
                                     </div>
-                                    <span style="font-size: 0.68rem; color: #0284c7; background: #e0f2fe; padding: 2px 6px; border-radius: 4px; font-weight: 700;">Type Ref OR Send Screenshot</span>
+                                    <span style="font-size: 0.68rem; color: #0284c7; background: #e0f2fe; padding: 2px 6px; border-radius: 4px; font-weight: 700;">Ref No. Required • Screenshot Optional</span>
                                 </div>
                                 <div style="display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center;">
                                     <div style="background: white; padding: 6px; border-radius: 8px; border: 1px solid #bfdbfe; text-align: center;">
@@ -379,16 +392,16 @@
                                             <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 2px;"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
                                             GCash QR
                                         </div>
-                                        <div style="font-size: 0.65rem; color: #64748b; margin-top: 2px;">FreshWave Merchant</div>
+                                        <div style="font-size: 0.65rem; color: #64748b; margin-top: 2px;">Aquart Laundry Merchant</div>
                                     </div>
                                     <div style="flex: 1; min-width: 170px;">
-                                        <div style="font-size: 0.75rem; color: #1e40af; margin-bottom: 0.2rem;">Account: <strong>FreshWave Station</strong></div>
+                                        <div style="font-size: 0.75rem; color: #1e40af; margin-bottom: 0.2rem;">Account: <strong>Aquart Laundry</strong></div>
                                         <div style="font-size: 0.78rem; font-family: monospace; font-weight: 800; color: #0f172a; margin-bottom: 0.4rem;">0917-892-3412</div>
                                         
                                         <!-- Dual Input: Type Ref No. OR Upload Screenshot -->
                                         <div style="display: flex; flex-direction: column; gap: 0.4rem;">
                                             <div style="display: flex; gap: 0.4rem; align-items: center;">
-                                                <input type="text" id="res-gcash-ref" class="reserve-input" placeholder="Type GCash Ref No. (e.g. 1002348912)" style="font-size: 0.78rem; padding: 0.45rem 0.6rem; flex: 1;">
+                                                <input type="text" id="res-gcash-ref" class="reserve-input" placeholder="GCash Ref No. * (e.g. 1002348912)" style="font-size: 0.78rem; padding: 0.45rem 0.6rem; flex: 1;">
                                                 <span style="font-size: 0.72rem; color: #64748b; font-weight: 700;">O</span>
                                                 <label for="res-gcash-file" class="btn btn-outline btn-sm" style="font-size: 0.75rem; padding: 0.45rem 0.65rem; border-color: #93c5fd; color: #1d4ed8; background: #ffffff; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.35rem;">
                                                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
@@ -402,15 +415,15 @@
                                                 <div style="display: flex; align-items: center; gap: 0.5rem; overflow: hidden;">
                                                     <img id="res-gcash-thumb" src="" alt="GCash Receipt" style="width: 40px; height: 40px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; flex-shrink: 0;">
                                                     <div style="overflow: hidden;">
-                                                        <div id="res-gcash-filename" style="font-size: 0.72rem; font-weight: 700; color: #1e3a8a; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; max-width: 140px;">receipt.jpg</div>
-                                                        <div style="font-size: 0.65rem; color: #16a34a; font-weight: 700;">✓ Screenshot attached</div>
+                                                        <div id="res-gcash-filename" style="font-size: 0.72rem; font-weight: 700; color: #1e3a8a; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; max-width: 140px;"></div>
+                                                        <div style="font-size: 0.65rem; color: #16a34a; font-weight: 700;">Screenshot attached</div>
                                                     </div>
                                                 </div>
                                                 <button type="button" id="btn-remove-gcash-file" style="border: none; background: transparent; color: #ef4444; font-size: 0.72rem; font-weight: 700; cursor: pointer; padding: 2px 4px; flex-shrink: 0;">✕ Tangtangon</button>
                                             </div>
                                         </div>
 
-                                        <div style="font-size: 0.68rem; color: #64748b; margin-top: 4px;">* Pwede i-type ang Ref No., mag-attach og screenshot, o bisan asa sa duha (optional sa advance reservation).</div>
+                                        <div style="font-size: 0.68rem; color: #64748b; margin-top: 4px;">* Reference number is required for GCash; screenshot is optional supporting proof (verified by staff).</div>
                                     </div>
                                 </div>
                             </div>
@@ -422,7 +435,7 @@
                                         <div style="background: #059669; color: white; font-weight: 900; font-size: 0.75rem; padding: 2px 7px; border-radius: 6px;">Maya</div>
                                         <strong style="font-size: 0.82rem; color: #065f46;">Scan Maya QR o Send to Mobile</strong>
                                     </div>
-                                    <span style="font-size: 0.68rem; color: #059669; background: #d1fae5; padding: 2px 6px; border-radius: 4px; font-weight: 700;">Type Ref OR Send Screenshot</span>
+                                    <span style="font-size: 0.68rem; color: #059669; background: #d1fae5; padding: 2px 6px; border-radius: 4px; font-weight: 700;">Ref No. Required • Screenshot Optional</span>
                                 </div>
                                 <div style="display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center;">
                                     <div style="background: white; padding: 6px; border-radius: 8px; border: 1px solid #a7f3d0; text-align: center;">
@@ -430,16 +443,16 @@
                                             <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 2px;"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
                                             Maya QR
                                         </div>
-                                        <div style="font-size: 0.65rem; color: #64748b; margin-top: 2px;">FreshWave Merchant</div>
+                                        <div style="font-size: 0.65rem; color: #64748b; margin-top: 2px;">Aquart Laundry Merchant</div>
                                     </div>
                                     <div style="flex: 1; min-width: 170px;">
-                                        <div style="font-size: 0.75rem; color: #065f46; margin-bottom: 0.2rem;">Account: <strong>FreshWave Station</strong></div>
+                                        <div style="font-size: 0.75rem; color: #065f46; margin-bottom: 0.2rem;">Account: <strong>Aquart Laundry</strong></div>
                                         <div style="font-size: 0.78rem; font-family: monospace; font-weight: 800; color: #0f172a; margin-bottom: 0.4rem;">0922-345-6789</div>
                                         
                                         <!-- Dual Input: Type Ref No. OR Upload Screenshot -->
                                         <div style="display: flex; flex-direction: column; gap: 0.4rem;">
                                             <div style="display: flex; gap: 0.4rem; align-items: center;">
-                                                <input type="text" id="res-maya-ref" class="reserve-input" placeholder="Type Maya Ref No. (e.g. 9840213451)" style="font-size: 0.78rem; padding: 0.45rem 0.6rem; flex: 1;">
+                                                <input type="text" id="res-maya-ref" class="reserve-input" placeholder="Maya Ref No. * (e.g. 9840213451)" style="font-size: 0.78rem; padding: 0.45rem 0.6rem; flex: 1;">
                                                 <span style="font-size: 0.72rem; color: #64748b; font-weight: 700;">O</span>
                                                 <label for="res-maya-file" class="btn btn-outline btn-sm" style="font-size: 0.75rem; padding: 0.45rem 0.65rem; border-color: #6ee7b7; color: #047857; background: #ffffff; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.35rem;">
                                                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
@@ -453,15 +466,15 @@
                                                 <div style="display: flex; align-items: center; gap: 0.5rem; overflow: hidden;">
                                                     <img id="res-maya-thumb" src="" alt="Maya Receipt" style="width: 40px; height: 40px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; flex-shrink: 0;">
                                                     <div style="overflow: hidden;">
-                                                        <div id="res-maya-filename" style="font-size: 0.72rem; font-weight: 700; color: #065f46; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; max-width: 140px;">receipt.jpg</div>
-                                                        <div style="font-size: 0.65rem; color: #16a34a; font-weight: 700;">✓ Screenshot attached</div>
+                                                        <div id="res-maya-filename" style="font-size: 0.72rem; font-weight: 700; color: #065f46; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; max-width: 140px;"></div>
+                                                        <div style="font-size: 0.65rem; color: #16a34a; font-weight: 700;">Screenshot attached</div>
                                                     </div>
                                                 </div>
                                                 <button type="button" id="btn-remove-maya-file" style="border: none; background: transparent; color: #ef4444; font-size: 0.72rem; font-weight: 700; cursor: pointer; padding: 2px 4px; flex-shrink: 0;">✕ Tangtangon</button>
                                             </div>
                                         </div>
 
-                                        <div style="font-size: 0.68rem; color: #64748b; margin-top: 4px;">* Pwede i-type ang Ref No., mag-attach og screenshot, o bisan asa sa duha (optional sa advance reservation).</div>
+                                        <div style="font-size: 0.68rem; color: #64748b; margin-top: 4px;">* Reference number is required for Maya; screenshot is optional supporting proof (verified by staff).</div>
                                     </div>
                                 </div>
                             </div>
@@ -486,11 +499,17 @@
                                 </div>
                             </div>
 
+                            <!-- Privacy Consent -->
+                            <label style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.74rem; color: #475569; margin: 0.7rem 0 0.8rem; cursor: pointer; line-height: 1.4;">
+                                <input type="checkbox" id="res-consent" required style="margin-top: 2px; accent-color: #1d4ed8;">
+                                <span>I agree to the <a href="javascript:void(0)" data-open-legal="terms" style="color: #1d4ed8; font-weight: 700;">Terms of Service</a> and <a href="javascript:void(0)" data-open-legal="privacy" style="color: #1d4ed8; font-weight: 700;">Privacy Policy</a>.</span>
+                            </label>
+
                             <!-- Reserve Footer Bar: Live Price & Submit -->
                             <div class="reserve-footer-bar">
                                 <div class="reserve-price-col">
                                     <div class="reserve-price-sub">ESTIMATED TOTAL:</div>
-                                    <div class="reserve-price-val" id="res-price-disp">₱210.00</div>
+                                    <div class="reserve-price-val" id="res-price-disp">₱230.00</div>
                                     <div class="reserve-availability-badge">
                                         <span class="status-dot-pulse"></span>
                                         <span>Slot Open & Available</span>
@@ -549,9 +568,9 @@
             <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 1.2rem;">
                 <div>
                     <div style="font-size: 0.78rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Job Order Reference</div>
-                    <div style="font-size: 1.6rem; font-weight: 800; font-family: monospace; color: var(--primary);" id="track-jo-display">JO-2026-1081</div>
+                    <div style="font-size: 1.6rem; font-weight: 800; font-family: monospace; color: var(--primary);" id="track-jo-display">---</div>
                     <div style="font-size: 0.88rem; color: #334155; margin-top: 0.2rem;">
-                        Customer: <strong id="track-customer-name">Maria Santos</strong> • <span id="track-service-name">Wash - Dry - Fold</span> (<span id="track-weight">6.5 kg</span>)
+                        Customer: <strong id="track-customer-name">---</strong> • <span id="track-service-name">---</span> (<span id="track-weight">-- kg</span>)
                     </div>
                 </div>
 
@@ -814,7 +833,7 @@
                                 <input type="checkbox" class="est-addon-check" value="fabcon" checked>
                                 <span><span style="font-size: 0.72rem; padding: 2px 6px; background: #e0f2fe; color: #0284c7; font-weight: 700; border-radius: 4px; margin-right: 4px;">SOFTENER</span> Premium Fabric Softener (Downy Floral / Passion)</span>
                             </label>
-                            <span style="font-weight: 700; color: #0284c7;">+₱20</span>
+                            <span id="est-addon-price-fabcon" style="font-weight: 700; color: #0284c7;">+₱20</span>
                         </div>
 
                         <div class="addon-item">
@@ -822,7 +841,7 @@
                                 <input type="checkbox" class="est-addon-check" value="bleach">
                                 <span><span style="font-size: 0.72rem; padding: 2px 6px; background: #cffafe; color: #0891b2; font-weight: 700; border-radius: 4px; margin-right: 4px;">OXYGEN</span> Color-Safe Oxygen Bleach & Stain Spotter</span>
                             </label>
-                            <span style="font-weight: 700; color: #0284c7;">+₱25</span>
+                            <span id="est-addon-price-bleach" style="font-weight: 700; color: #0284c7;">+₱25</span>
                         </div>
 
                         <div class="addon-item">
@@ -830,7 +849,7 @@
                                 <input type="checkbox" class="est-addon-check" value="rush">
                                 <span><span style="font-size: 0.72rem; padding: 2px 6px; background: #fef3c7; color: #b45309; font-weight: 700; border-radius: 4px; margin-right: 4px;">RUSH</span> Express Rush Service (4-5 Hours Same Day)</span>
                             </label>
-                            <span style="font-weight: 700; color: #0284c7;">+₱50</span>
+                            <span id="est-addon-price-rush" style="font-weight: 700; color: #0284c7;">+₱50</span>
                         </div>
 
                         <div class="addon-item">
@@ -838,7 +857,7 @@
                                 <input type="checkbox" class="est-addon-check" value="ecobag">
                                 <span><span style="font-size: 0.72rem; padding: 2px 6px; background: #f1f5f9; color: #475569; font-weight: 700; border-radius: 4px; margin-right: 4px;">PACKAGING</span> Heavy-duty Waterproof Laundry Eco Bag</span>
                             </label>
-                            <span style="font-weight: 700; color: #0284c7;">+₱25</span>
+                            <span id="est-addon-price-ecobag" style="font-weight: 700; color: #0284c7;">+₱25</span>
                         </div>
 
                         <div class="addon-item">
@@ -846,7 +865,7 @@
                                 <input type="checkbox" id="est-delivery-check">
                                 <span><span style="font-size: 0.72rem; padding: 2px 6px; background: #ecfdf5; color: #059669; font-weight: 700; border-radius: 4px; margin-right: 4px;">DELIVERY</span> Doorstep Pickup & Delivery Service</span>
                             </label>
-                            <span style="font-weight: 700; color: #0284c7;">+₱50</span>
+                            <span id="est-addon-price-delivery" style="font-weight: 700; color: #0284c7;">+₱50</span>
                         </div>
                     </div>
                 </div>
@@ -879,7 +898,7 @@
                             </svg>
                             <span>Doorstep Pickup & Delivery Request</span>
                         </h2>
-                        <div class="card-subtitle">Schedule a convenient pickup directly from your doorstep</div>
+                        <div class="card-subtitle">Schedule doorstep pickup or delivery for your existing Job Order</div>
                     </div>
                     <span class="status-badge status-received">Door-to-Door</span>
                 </div>
@@ -892,34 +911,24 @@
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="req-phone">Mobile Phone Number: *</label>
-                            <input type="tel" id="req-phone" class="form-control" placeholder="e.g. 0917-123-4567" required>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label" for="req-address">Complete Address & Landmark: *</label>
-                        <input type="text" id="req-address" class="form-control" placeholder="e.g. Unit 302, Green Residences, Banilad" required>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label class="form-label" for="req-service">Service Type:</label>
-                            <select id="req-service" class="form-control">
-                                <option value="wash-dry-fold">Wash - Dry - Fold (Regular)</option>
-                                <option value="wash-dry-press">Wash - Dry - Press (Ironing)</option>
-                                <option value="dry-cleaning">Dry Cleaning (Special Care)</option>
-                                <option value="heavy-comforter">Comforter & Heavy Blankets</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label" for="req-weight">Estimated Weight (kg):</label>
-                            <input type="number" id="req-weight" class="form-control" value="6" min="1" max="50">
+                            <input type="tel" id="req-phone" class="form-control" placeholder="e.g. 09171234567" maxlength="11" inputmode="numeric" pattern="(09\d{9}|\+639\d{9})" title="Enter a valid 11-digit PH mobile number (e.g. 09171234567)" required>
                         </div>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label class="form-label" for="req-date">Preferred Pickup Date:</label>
+                            <label class="form-label" for="req-jo">Job Order Number (Optional):</label>
+                            <input type="text" id="req-jo" class="form-control" placeholder="Leave blank for new pickup, or enter JO-2026-XXXX">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="req-address">Complete Address & Landmark: *</label>
+                            <input type="text" id="req-address" class="form-control" placeholder="e.g. Unit 302, Green Residences, Banilad" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="req-date">Preferred Date:</label>
                             <input type="date" id="req-date" class="form-control" value="2026-10-27">
                         </div>
                         <div class="form-group">
@@ -933,9 +942,14 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="req-notes">Special Instructions / Remarks:</label>
+                        <label class="form-label" for="req-notes">Special Remarks / Instructions:</label>
                         <textarea id="req-notes" class="form-control" rows="2" placeholder="e.g. Please separate whites, call gate on arrival."></textarea>
                     </div>
+
+                    <label style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.78rem; color: #475569; margin-bottom: 0.9rem; cursor: pointer; line-height: 1.4;">
+                        <input type="checkbox" id="req-consent" required style="margin-top: 2px; accent-color: #1d4ed8;">
+                        <span>I consent to the collection of my name, phone, and address for pickup/delivery under the <a href="javascript:void(0)" data-open-legal="privacy" style="color: #1d4ed8; font-weight: 700;">Privacy Policy</a>.</span>
+                    </label>
 
                     <button type="submit" class="btn btn-primary btn-block" style="padding: 0.9rem; font-size: 1rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -969,7 +983,7 @@
                         </div>
                         <div style="font-size: 0.72rem; font-weight: 700; color: #0284c7; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.2rem;">24-Hr Standard Care</div>
                         <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin-bottom: 0.35rem;">Wash • Dry • Fold</h3>
-                        <div style="font-size: 1.45rem; font-weight: 800; color: #0284c7; margin-bottom: 0.6rem; font-family: 'Space Grotesk', sans-serif;">
+                        <div data-catalog-price="wash-dry-fold" style="font-size: 1.45rem; font-weight: 800; color: #0284c7; margin-bottom: 0.6rem; font-family: 'Space Grotesk', sans-serif;">
                             ₱35 <span style="font-size: 0.8rem; font-weight: 600; color: #64748b;">/ kg (Min 5kg)</span>
                         </div>
                         <p style="font-size: 0.83rem; color: #64748b; line-height: 1.5; margin-bottom: 0.85rem;">
@@ -992,7 +1006,7 @@
                         </div>
                         <div style="font-size: 0.72rem; font-weight: 700; color: #0891b2; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.2rem;">Executive Steam Care</div>
                         <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin-bottom: 0.35rem;">Wash • Dry • Press</h3>
-                        <div style="font-size: 1.45rem; font-weight: 800; color: #0284c7; margin-bottom: 0.6rem; font-family: 'Space Grotesk', sans-serif;">
+                        <div data-catalog-price="wash-dry-press" style="font-size: 1.45rem; font-weight: 800; color: #0284c7; margin-bottom: 0.6rem; font-family: 'Space Grotesk', sans-serif;">
                             ₱55 <span style="font-size: 0.8rem; font-weight: 600; color: #64748b;">/ kg (Min 4kg)</span>
                         </div>
                         <p style="font-size: 0.83rem; color: #64748b; line-height: 1.5; margin-bottom: 0.85rem;">
@@ -1015,7 +1029,7 @@
                         </div>
                         <div style="font-size: 0.72rem; font-weight: 700; color: #7c3aed; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.2rem;">Delicate Fabric Care</div>
                         <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin-bottom: 0.35rem;">Dry Cleaning</h3>
-                        <div style="font-size: 1.45rem; font-weight: 800; color: #0284c7; margin-bottom: 0.6rem; font-family: 'Space Grotesk', sans-serif;">
+                        <div data-catalog-price="dry-cleaning" style="font-size: 1.45rem; font-weight: 800; color: #0284c7; margin-bottom: 0.6rem; font-family: 'Space Grotesk', sans-serif;">
                             ₱120 <span style="font-size: 0.8rem; font-weight: 600; color: #64748b;">/ load / piece</span>
                         </div>
                         <p style="font-size: 0.83rem; color: #64748b; line-height: 1.5; margin-bottom: 0.85rem;">
@@ -1038,7 +1052,7 @@
                         </div>
                         <div style="font-size: 0.72rem; font-weight: 700; color: #059669; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.2rem;">Deep Thermal Wash</div>
                         <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin-bottom: 0.35rem;">Comforter & Blankets</h3>
-                        <div style="font-size: 1.45rem; font-weight: 800; color: #0284c7; margin-bottom: 0.6rem; font-family: 'Space Grotesk', sans-serif;">
+                        <div data-catalog-price="heavy-comforter" style="font-size: 1.45rem; font-weight: 800; color: #0284c7; margin-bottom: 0.6rem; font-family: 'Space Grotesk', sans-serif;">
                             ₱65 <span style="font-size: 0.8rem; font-weight: 600; color: #64748b;">/ kg (Min 4kg)</span>
                         </div>
                         <p style="font-size: 0.83rem; color: #64748b; line-height: 1.5; margin-bottom: 0.85rem;">
@@ -1093,7 +1107,7 @@
                                 <div>
                                     <div style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: #64748b; letter-spacing: 0.04em;">Station Address</div>
                                     <div style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-top: 0.1rem;">Aquart Laundry Central Station</div>
-                                    <div style="font-size: 0.84rem; color: #475569; line-height: 1.4;">Door 3, Ground Floor, Aquart Corporate Center, J.P. Laurel Avenue, Bajada, Davao City</div>
+                                    <div id="contact-station-address" style="font-size: 0.84rem; color: #475569; line-height: 1.4;">Door 3, Ground Floor, Aquart Corporate Center, J.P. Laurel Avenue, Bajada, Davao City</div>
                                     <div style="font-size: 0.75rem; color: #0284c7; font-weight: 600; margin-top: 0.2rem; display: flex; align-items: center; gap: 0.35rem;">
                                         <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
                                         <span>Landmark: Across SM City Bajada, beside Metrobank</span>
@@ -1110,7 +1124,7 @@
                                 </div>
                                 <div>
                                     <div style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: #64748b; letter-spacing: 0.04em;">Customer Care & Pickup Hotline</div>
-                                    <div style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-top: 0.1rem;">+63 (082) 298-5432 (Landline)</div>
+                                    <div id="contact-station-phone" style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-top: 0.1rem;">+63 (082) 298-5432 (Landline)</div>
                                     <div style="font-size: 0.84rem; color: #475569;">Globe / Viber: <a href="tel:09178902782" style="color: #0284c7; text-decoration: none; font-weight: 600;">+63 917 890 2782</a></div>
                                     <div style="font-size: 0.84rem; color: #475569;">Smart: <a href="tel:09204567890" style="color: #0284c7; text-decoration: none; font-weight: 600;">+63 920 456 7890</a></div>
                                 </div>
@@ -1143,11 +1157,11 @@
                         </div>
                         <div style="display: flex; justify-content: space-between; font-size: 0.84rem; color: #475569; padding: 0.25rem 0; border-bottom: 1px dashed #e2e8f0;">
                             <span>Monday - Saturday:</span>
-                            <strong style="color: #0f172a;">7:00 AM – 9:00 PM</strong>
+                            <strong style="color: #0f172a;" data-station-hours-monsat>7:00 AM – 8:00 PM</strong>
                         </div>
                         <div style="display: flex; justify-content: space-between; font-size: 0.84rem; color: #475569; padding: 0.25rem 0; border-bottom: 1px dashed #e2e8f0;">
                             <span>Sunday & Holidays:</span>
-                            <strong style="color: #0f172a;">8:00 AM – 8:00 PM</strong>
+                            <strong style="color: #0f172a;" data-station-hours-sun>8:00 AM – 6:00 PM</strong>
                         </div>
                         <div style="display: flex; justify-content: space-between; font-size: 0.82rem; color: #0284c7; padding-top: 0.35rem; font-weight: 600;">
                             <span>Same-Day Express Cutoff:</span>
@@ -1172,20 +1186,22 @@
                     </div>
 
                     <form id="contact-inquiry-form" autocomplete="off">
-                        <div class="form-row">
+                        <div class="form-row" style="align-items: end;">
                             <div class="form-group">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-                                    <label class="form-label" for="inq-name" style="margin-bottom: 0;">Your Full Name: <span id="inq-name-req-star">*</span></label>
-                                    <label style="font-size: 0.75rem; color: #0284c7; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; user-select: none;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; min-height: 24px; margin-bottom: 0.35rem;">
+                                    <label class="form-label" for="inq-name" style="margin-bottom: 0; white-space: nowrap;">Your Full Name: <span id="inq-name-req-star">*</span></label>
+                                    <label style="font-size: 0.74rem; color: #0284c7; cursor: pointer; display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 700; user-select: none; white-space: nowrap;">
                                         <input type="checkbox" id="inq-anonymous-toggle">
-                                        <span style="display: inline-flex; align-items: center; gap: 0.3rem;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>Send as Anonymous</span>
+                                        <span style="display: inline-flex; align-items: center; gap: 0.25rem;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>Anonymous</span>
                                     </label>
                                 </div>
                                 <input type="text" id="inq-name" class="form-control" placeholder="e.g. Christine Mae" required>
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="inq-contact">Phone or Email: <span id="inq-contact-req-star">*</span></label>
-                                <input type="text" id="inq-contact" class="form-control" placeholder="e.g. 0917-123-4567 or email" required>
+                                <div style="display: flex; align-items: center; min-height: 24px; margin-bottom: 0.35rem;">
+                                    <label class="form-label" for="inq-contact" style="margin-bottom: 0;">Phone or Email: <span id="inq-contact-req-star">*</span></label>
+                                </div>
+                                <input type="text" id="inq-contact" class="form-control" placeholder="e.g. 09171234567 or email" required>
                             </div>
                         </div>
 
@@ -1217,6 +1233,145 @@
             </div>
         </section>
 
+        <!-- First-Time Customer Guide & About Us Section -->
+        <section id="guide-section" style="margin-top: 3rem;">
+            <div class="card" style="padding: 2rem;">
+                <div style="text-align: center; max-width: 680px; margin: 0 auto 1.75rem auto;">
+                    <span class="role-badge" style="margin-bottom: 0.6rem; display: inline-block;">First-Time Customer Guide</span>
+                    <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-bottom: 0.45rem;">How Aquart Laundry Works</h2>
+                    <p style="font-size: 0.9rem; color: #64748b; line-height: 1.5;">
+                        New here? Follow these 4 easy steps to book, track, and claim your laundry with real-time SMS updates.
+                    </p>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem;">
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1.25rem;">
+                        <div style="width: 38px; height: 38px; border-radius: 10px; background: #e0f2fe; color: #0284c7; display: flex; align-items: center; justify-content: center; margin-bottom: 0.85rem;">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        </div>
+                        <div style="font-size: 0.72rem; font-weight: 800; color: #0284c7; text-transform: uppercase; letter-spacing: 0.05em;">Step 1</div>
+                        <h3 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0.2rem 0 0.4rem 0;">Reserve or Book Pickup</h3>
+                        <p style="font-size: 0.82rem; color: #64748b; line-height: 1.45;">
+                            Choose a drop-off time slot at the top or request a doorstep pickup. Enter your 11-digit PH mobile number (`09XXXXXXXXX`) to receive an instant SMS confirmation with your Job Order #.
+                        </p>
+                    </div>
+
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1.25rem;">
+                        <div style="width: 38px; height: 38px; border-radius: 10px; background: #e0f2fe; color: #0284c7; display: flex; align-items: center; justify-content: center; margin-bottom: 0.85rem;">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10H3M21 14H3M5 6h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/></svg>
+                        </div>
+                        <div style="font-size: 0.72rem; font-weight: 800; color: #0284c7; text-transform: uppercase; letter-spacing: 0.05em;">Step 2</div>
+                        <h3 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0.2rem 0 0.4rem 0;">Drop Off & Weigh</h3>
+                        <p style="font-size: 0.82rem; color: #64748b; line-height: 1.45;">
+                            Show your Job Order # at our counter. We weigh your clothes accurately (minimum 5 kg for Wash-Dry-Fold) and note your detergent or fabric care preferences.
+                        </p>
+                    </div>
+
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1.25rem;">
+                        <div style="width: 38px; height: 38px; border-radius: 10px; background: #e0f2fe; color: #0284c7; display: flex; align-items: center; justify-content: center; margin-bottom: 0.85rem;">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+                        </div>
+                        <div style="font-size: 0.72rem; font-weight: 800; color: #0284c7; text-transform: uppercase; letter-spacing: 0.05em;">Step 3</div>
+                        <h3 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0.2rem 0 0.4rem 0;">Track Live Progress</h3>
+                        <p style="font-size: 0.82rem; color: #64748b; line-height: 1.45;">
+                            Type the last digits of your Job Order # in the Tracker or scan your receipt QR code to watch each stage live: Washing, Drying, and Folding.
+                        </p>
+                    </div>
+
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1.25rem;">
+                        <div style="width: 38px; height: 38px; border-radius: 10px; background: #d1fae5; color: #059669; display: flex; align-items: center; justify-content: center; margin-bottom: 0.85rem;">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        <div style="font-size: 0.72rem; font-weight: 800; color: #059669; text-transform: uppercase; letter-spacing: 0.05em;">Step 4</div>
+                        <h3 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0.2rem 0 0.4rem 0;">SMS Alert & Claim</h3>
+                        <p style="font-size: 0.82rem; color: #64748b; line-height: 1.45;">
+                            As soon as your laundry is folded and ready, you will automatically receive an SMS alert. Pay via Cash or GCash (with reference/screenshot) and claim!
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="about-section" style="margin-top: 2rem;">
+            <div class="card" style="padding: 2rem;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 2rem; align-items: center;">
+                    <div>
+                        <span class="role-badge" style="margin-bottom: 0.6rem; display: inline-block;">About Aquart Laundry</span>
+                        <h2 style="font-size: 1.5rem; font-weight: 800; color: #0f172a; margin-bottom: 0.65rem;">Clean Clothes, Transparent Workflow, Zero Guesswork.</h2>
+                        <p style="font-size: 0.9rem; color: #475569; line-height: 1.6; margin-bottom: 1rem;">
+                            Located along J.P. Laurel Ave, Bajada, Davao City, <strong>Aquart Laundry Station</strong> combines commercial-grade eco-friendly washing equipment with smart digital tracking so you never have to wonder if your laundry is done.
+                        </p>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem;">
+                            <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.83rem; font-weight: 600; color: #0f172a;">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                <span>1 Wash = 1 Customer Load</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.83rem; font-weight: 600; color: #0f172a;">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                <span>Sanitized Drums & Fresh Water</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.83rem; font-weight: 600; color: #0f172a;">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                <span>Instant SMS Notifications</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.83rem; font-weight: 600; color: #0f172a;">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                <span>Cash & GCash Accepted</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border: 1px solid #bae6fd; border-radius: 16px; padding: 1.5rem;">
+                        <h3 style="font-size: 1.05rem; font-weight: 800; color: #0369a1; margin-bottom: 0.75rem;">Station Hours & Service Promise</h3>
+                        <div style="display: flex; flex-direction: column; gap: 0.65rem; font-size: 0.85rem; color: #0f172a;">
+                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #bae6fd; padding-bottom: 0.45rem;">
+                                <span style="color: #475569;">Monday – Saturday</span>
+                                <strong>7:00 AM – 8:00 PM</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #bae6fd; padding-bottom: 0.45rem;">
+                                <span style="color: #475569;">Sunday</span>
+                                <strong>8:00 AM – 6:00 PM</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #bae6fd; padding-bottom: 0.45rem;">
+                                <span style="color: #475569;">Regular Turnaround</span>
+                                <strong>Same Day / 24 Hours</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span style="color: #475569;">Express Rush</span>
+                                <strong data-station-express>4 – 5 Hours (+₱50)</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- FAQ Section -->
+        <section id="faq-section" class="card" style="margin-top: 2.5rem; scroll-margin-top: 90px;">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title" data-i18n="faq_title">Frequently Asked Questions (FAQ)</h2>
+                    <div class="card-subtitle" data-i18n="faq_subtitle">Quick answers about receipts, tracking, payment verification, and unclaimed laundry</div>
+                </div>
+                <span class="role-badge">Help</span>
+            </div>
+            <div class="faq-list">
+                <details class="faq-item">
+                    <summary data-i18n="faq_q1">What if I lost my printed receipt or Job Order number?</summary>
+                    <p data-i18n="faq_a1">Visit our counter with a valid ID and the mobile number used during drop-off. Our cashier can look up your order under your name or phone number and reprint your ticket.</p>
+                </details>
+                <details class="faq-item">
+                    <summary data-i18n="faq_q2">My Job Order number says "Not Found". What should I do?</summary>
+                    <p data-i18n="faq_a2">Double-check the format (e.g., JO-2026-1081). Newly logged orders may take a few seconds to sync across devices. If it still does not appear, message us via the Contact Desk or call our hotline.</p>
+                </details>
+                <details class="faq-item">
+                    <summary data-i18n="faq_q3">What is your policy for unclaimed laundry?</summary>
+                    <p data-i18n="faq_a3">We send SMS reminders when your laundry is ready for pickup. Items left unclaimed for more than 14 days may be moved to long-term storage; after 30 days, Aquart Laundry reserves the right to apply a minimal storage fee or dispose of unclaimed items in accordance with store policy.</p>
+                </details>
+                <details class="faq-item">
+                    <summary data-i18n="faq_q4">How does GCash / Maya payment verification work?</summary>
+                    <p data-i18n="faq_a4">When reserving with GCash or Maya, enter your Reference Number (required) and optionally attach a screenshot. Your order starts as "Pending Verification" until our cashier confirms the transfer and marks it PAID.</p>
+                </details>
+            </div>
+        </section>
     </main>
 
     <!-- Professional Web App Footer -->
@@ -1226,14 +1381,9 @@
             <!-- Col 1: Brand & Tagline -->
             <div>
                 <div style="display: flex; align-items: center; gap: 0.65rem; margin-bottom: 1rem;">
-                    <div style="width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #0284c7, #2563eb); display: flex; align-items: center; justify-content: center; color: white; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4);">
-                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
-                            <path d="M12 12a3 3 0 1 0 3-3"></path>
-                        </svg>
-                    </div>
+                    <img src="images/logo.svg" alt="Aquart Laundry Logo" style="width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0;">
                     <div>
-                        <div style="font-family: 'Outfit', sans-serif; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em;">Aquart <span style="color: #38bdf8;">Laundry</span></div>
+                        <div style="font-family: 'Outfit', sans-serif; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em;">Aquart <span style="color: #93c5fd;">Laundry</span></div>
                         <div style="font-size: 0.65rem; color: #94a3b8; font-weight: 700; letter-spacing: 0.05em;">SMART WORKFLOW & TRACKING</div>
                     </div>
                 </div>
@@ -1241,7 +1391,7 @@
                     Premium eco-friendly laundry care, real-time stage tracking, and seamless slot reservations designed for busy modern households and corporate clients.
                 </p>
                 <div style="font-size: 0.78rem; color: #38bdf8; font-weight: 600;">
-                    ✓ DTI & BIR Registered Station • Sanitary Permit Compliant
+                    ✓ Commercial-Grade Hygiene &amp; Care
                 </div>
             </div>
 
@@ -1251,7 +1401,7 @@
                 <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.85rem; color: #94a3b8;">
                     <li><a href="#services-section" style="color: #94a3b8; text-decoration: none; transition: color 0.2s ease;">Wash • Dry • Fold (₱35/kg)</a></li>
                     <li><a href="#services-section" style="color: #94a3b8; text-decoration: none; transition: color 0.2s ease;">Wash • Dry • Press (₱55/kg)</a></li>
-                    <li><a href="#services-section" style="color: #94a3b8; text-decoration: none; transition: color 0.2s ease;">Special Dry Cleaning (₱120/load)</a></li>
+                    <li><a href="#services-section" style="color: #94a3b8; text-decoration: none; transition: color 0.2s ease;">Special Dry Cleaning (₱120/piece or load)</a></li>
                     <li><a href="#services-section" style="color: #94a3b8; text-decoration: none; transition: color 0.2s ease;">Comforters & Heavy Blankets (₱65/kg)</a></li>
                     <li><a href="#pickup-request-section" style="color: #94a3b8; text-decoration: none; transition: color 0.2s ease;">Doorstep Pickup & Delivery (+₱50)</a></li>
                 </ul>
@@ -1264,8 +1414,10 @@
                     <li><a href="#hero-section" style="color: #94a3b8; text-decoration: none;">Live Job Order Tracker</a></li>
                     <li><a href="javascript:void(0)" onclick="if(window.switchHeroTab){window.switchHeroTab('reserve'); document.getElementById('hero-action-card').scrollIntoView({behavior:'smooth'});}" style="color: #94a3b8; text-decoration: none;">Reserve Drop-off Slot</a></li>
                     <li><a href="#estimator-section" style="color: #94a3b8; text-decoration: none;">Interactive Price Calculator</a></li>
+                    <li><a href="#guide-section" style="color: #94a3b8; text-decoration: none;">First-Time Customer Guide</a></li>
+                    <li><a href="#about-section" style="color: #94a3b8; text-decoration: none;">About Aquart Laundry</a></li>
                     <li><a href="#contact-section" style="color: #94a3b8; text-decoration: none;">Station Directory & Help Desk</a></li>
-                    <li><a href="tracker.html?jo=JO-2026-1081" style="color: #94a3b8; text-decoration: none;">Mobile Tracking Screen</a></li>
+                    <li><a href="tracker.html" style="color: #94a3b8; text-decoration: none;">Mobile Tracking Screen</a></li>
                 </ul>
             </div>
 
@@ -1273,9 +1425,9 @@
             <div>
                 <h4 style="font-size: 0.95rem; font-weight: 700; color: white; margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.05em;">Station Desk</h4>
                 <div style="font-size: 0.84rem; color: #94a3b8; line-height: 1.5; margin-bottom: 1rem;">
-                    <div>J.P. Laurel Ave, Bajada, Davao City</div>
-                    <div style="color: white; font-weight: 700; margin-top: 0.3rem;">Hotline: +63 (082) 298-5432</div>
-                    <div style="color: #38bdf8;">Mobile: +63 917 890 2782</div>
+                    <div id="footer-station-address">J.P. Laurel Ave, Bajada, Davao City</div>
+                    <div id="footer-station-phone" style="color: white; font-weight: 700; margin-top: 0.3rem;">Hotline: (082) 298-5432</div>
+                    <div style="color: #93c5fd;">Mobile: +63 917 890 2782</div>
                 </div>
                 <!-- Subtle internal staff portal link -->
                 <div style="padding-top: 0.8rem; border-top: 1px solid #1e293b;">
@@ -1290,8 +1442,10 @@
 
         <div style="max-width: 1200px; margin: 0 auto; padding-top: 1.5rem; border-top: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; font-size: 0.78rem; color: #64748b;">
             <div>© 2026 Aquart Laundry Station. All Rights Reserved. Smart Workflow & Order Tracking System.</div>
-            <div style="display: flex; gap: 1.2rem;">
-                <span>Version 2.4.0 (Presentation Ready)</span>
+            <div style="display: flex; gap: 1.2rem; align-items: center;">
+                <a href="javascript:void(0)" data-open-legal="privacy" style="color: #94a3b8; text-decoration: none;">Privacy Policy</a>
+                <a href="javascript:void(0)" data-open-legal="terms" style="color: #94a3b8; text-decoration: none;">Terms of Service</a>
+                <span>Version 2.4.0</span>
             </div>
         </div>
     </footer>
@@ -1325,13 +1479,12 @@
                     }
                 </style>
                 <p style="font-size: 0.85rem; color: #475569; margin-bottom: 1rem;">
-                    Point your camera at the QR code on your printed or digital receipt:
+                    Enter your Job Order number from your printed or digital receipt to open live tracking:
                 </p>
-                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
-                    <button class="btn btn-outline btn-sm btn-sim-scan" data-scan-jo="JO-2026-1081" style="display:inline-flex; align-items:center; gap:0.4rem;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg><span>Scan: JO-2026-1081 (Maria Santos - Ready)</span></button>
-                    <button class="btn btn-outline btn-sm btn-sim-scan" data-scan-jo="JO-2026-1082" style="display:inline-flex; align-items:center; gap:0.4rem;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg><span>Scan: JO-2026-1082 (Junrey Fernandez - Drying)</span></button>
-                    <button class="btn btn-outline btn-sm btn-sim-scan" data-scan-jo="JO-2026-1083" style="display:inline-flex; align-items:center; gap:0.4rem;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg><span>Scan: JO-2026-1083 (Krizza Mae - Washing)</span></button>
-                </div>
+                <form id="qr-manual-lookup-form" style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;" onsubmit="event.preventDefault(); const v = document.getElementById('qr-manual-jo-input')?.value?.trim(); if (v && window.performTrackSearch) { window.performTrackSearch(v); document.getElementById('btn-close-scanner-modal')?.click(); }">
+                    <input type="text" id="qr-manual-jo-input" class="reserve-input" placeholder="e.g. JO-2026-1081" style="flex: 1; font-family: monospace; text-transform: uppercase;">
+                    <button type="submit" class="btn btn-primary btn-sm">Track</button>
+                </form>
             </div>
         </div>
     </div>
@@ -1374,7 +1527,7 @@
             <div class="modal-footer" style="display: flex; gap: 0.6rem;">
                 <button type="button" class="btn btn-primary" id="btn-pickup-track-now" style="flex: 1.2; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    <span>Track Order Now</span>
+                    <span>Track Number Now</span>
                 </button>
                 <button type="button" class="btn btn-outline" onclick="document.getElementById('pickup-confirm-modal').classList.remove('active')" style="flex: 1;">Close</button>
             </div>
@@ -1413,19 +1566,19 @@
                     <div class="ticket-details-grid">
                         <div class="ticket-cell">
                             <span class="ticket-cell-lbl">Customer:</span>
-                            <strong id="ticket-cust-name">Maria Santos</strong>
+                            <strong id="ticket-cust-name">---</strong>
                         </div>
                         <div class="ticket-cell">
                             <span class="ticket-cell-lbl">Scheduled Date:</span>
-                            <strong id="ticket-date">2026-10-27</strong>
+                            <strong id="ticket-date">--</strong>
                         </div>
                         <div class="ticket-cell">
                             <span class="ticket-cell-lbl">Time Window:</span>
-                            <strong id="ticket-time" style="color: #0284c7;">10:00 AM - 12:00 PM</strong>
+                            <strong id="ticket-time" style="color: #0284c7;">--</strong>
                         </div>
                         <div class="ticket-cell">
                             <span class="ticket-cell-lbl">Est. Total:</span>
-                            <strong id="ticket-amount" style="color: #059669;">₱210.00</strong>
+                            <strong id="ticket-amount" style="color: #059669;">₱0.00</strong>
                         </div>
                         <div class="ticket-cell">
                             <span class="ticket-cell-lbl">Payment Mode:</span>
@@ -1493,7 +1646,7 @@
                     </div>
                     <div>
                         <h3 style="font-size: 1.15rem; font-weight: 800; color: white;">Rate Your Laundry Service!</h3>
-                        <div style="font-size: 0.72rem; opacity: 0.95;">How was your FreshWave experience?</div>
+                        <div style="font-size: 0.72rem; opacity: 0.95;">How was your Aquart Laundry experience?</div>
                     </div>
                 </div>
                 <button type="button" id="btn-close-feedback-modal" class="modal-close-btn" style="color: white; opacity: 0.85;">&times;</button>
@@ -1539,7 +1692,7 @@
                     </div>
                     <h4 style="font-size: 1.2rem; font-weight: 800; color: #065f46; margin-bottom: 0.4rem;">Daghang Salamat!</h4>
                     <p style="font-size: 0.85rem; color: #475569; line-height: 1.45; margin-bottom: 1.2rem;">
-                        Thank you for your feedback! Your review helps us keep FreshWave Laundry Station fresh, reliable, and top quality.
+                        Thank you for your feedback! Your review helps us keep Aquart Laundry Station fresh, reliable, and top quality.
                     </p>
                     <button type="button" id="btn-close-feedback-done" class="btn btn-outline btn-sm" style="border-radius: 9999px; padding: 0.45rem 1.4rem;">
                         Close
@@ -1549,9 +1702,156 @@
         </div>
     </div>
 
+    <!-- Modal: Customer Sign In & Registration (Required Gate) -->
+    <div id="customer-auth-modal" class="modal-overlay" style="backdrop-filter: blur(6px);">
+        <div class="modal-dialog" style="max-width: 430px; overflow: hidden; border-radius: 18px;">
+            <div style="background: #0f172a; color: #ffffff; padding: 1.4rem 1.5rem; text-align: center; position: relative;">
+                <button type="button" id="btn-close-customer-auth" class="modal-close-btn" title="Browse Guide & About Us" style="position: absolute; right: 1rem; top: 0.85rem; color: #cbd5e1;">&times;</button>
+                <div style="display: inline-flex; align-items: center; gap: 0.65rem; margin-bottom: 0.35rem;">
+                    <img src="images/logo.svg" alt="Aquart Laundry" style="width: 34px; height: 34px; border-radius: 8px;">
+                    <h3 style="font-size: 1.2rem; font-weight: 800; color: #ffffff; margin: 0;">Aquart Customer Portal</h3>
+                </div>
+                <div style="font-size: 0.78rem; color: #94a3b8;">Sign in or register to reserve slots, track orders &amp; auto-fill details</div>
+                <div style="margin-top: 0.6rem;">
+                    <button type="button" id="btn-browse-guide-first" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); color: #e2e8f0; border-radius: 9999px; padding: 0.3rem 0.85rem; font-size: 0.73rem; font-weight: 600; cursor: pointer;">
+                        Read About Us &amp; First-Time Guide first &rarr;
+                    </button>
+                </div>
+            </div>
+            <div class="modal-body" style="padding: 1.35rem;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; background: #f1f5f9; padding: 0.3rem; border-radius: 10px; margin-bottom: 1.1rem;">
+                    <button type="button" id="tab-cust-signin" style="padding: 0.5rem; border: none; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; background: #ffffff; color: #0f172a; box-shadow: 0 1px 2px rgba(0,0,0,0.06);">Sign In</button>
+                    <button type="button" id="tab-cust-register" style="padding: 0.5rem; border: none; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; background: transparent; color: #64748b;">Register</button>
+                </div>
+
+                <!-- Sign In Form -->
+                <form id="customer-signin-form" autocomplete="on">
+                    <div class="form-group" style="margin-bottom: 0.85rem;">
+                        <label class="form-label" for="cust-login-phone">Mobile Phone Number: *</label>
+                        <input type="tel" id="cust-login-phone" class="form-control" placeholder="e.g. 09171234567" maxlength="11" inputmode="numeric" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.55rem;">
+                        <label class="form-label" for="cust-login-password">Password: *</label>
+                        <div style="position: relative;">
+                            <input type="password" id="cust-login-password" class="form-control" placeholder="Enter your password" style="padding-right: 2.5rem;" required>
+                            <button type="button" class="btn-toggle-pw" data-target="cust-login-password" title="Show/Hide Password" style="position: absolute; right: 0.65rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: #64748b; cursor: pointer; padding: 0.25rem; display: flex; align-items: center;">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div style="text-align: right; margin-bottom: 0.9rem;">
+                        <a href="javascript:void(0)" id="btn-open-cust-forgot" style="font-size: 0.76rem; font-weight: 700; color: #1d4ed8; text-decoration: none;">Forgot Password?</a>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block" style="padding: 0.78rem; font-weight: 700; background: #1d4ed8; border-color: #1d4ed8;">Sign In to Portal &rarr;</button>
+                </form>
+
+                <!-- Register Form -->
+                <form id="customer-register-form" style="display: none;" autocomplete="on">
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label class="form-label" for="cust-reg-name">Full Name: *</label>
+                        <input type="text" id="cust-reg-name" class="form-control" placeholder="e.g. Maria Santos" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label class="form-label" for="cust-reg-phone">Mobile Phone Number: *</label>
+                        <input type="tel" id="cust-reg-phone" class="form-control" placeholder="e.g. 09171234567" maxlength="11" inputmode="numeric" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label class="form-label" for="cust-reg-address">Default Delivery Address:</label>
+                        <input type="text" id="cust-reg-address" class="form-control" placeholder="e.g. Unit 302, Green Residences, Banilad">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.85rem;">
+                        <label class="form-label" for="cust-reg-password">Create Password (min. 8 chars): *</label>
+                        <div style="position: relative;">
+                            <input type="password" id="cust-reg-password" class="form-control" placeholder="Create a password (min. 8 chars)" minlength="8" style="padding-right: 2.5rem;" required>
+                            <button type="button" class="btn-toggle-pw" data-target="cust-reg-password" title="Show/Hide Password" style="position: absolute; right: 0.65rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: #64748b; cursor: pointer; padding: 0.25rem; display: flex; align-items: center;">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <label style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.74rem; color: #475569; margin-bottom: 1rem; cursor: pointer; line-height: 1.4;">
+                        <input type="checkbox" id="cust-reg-consent" required style="margin-top: 2px; accent-color: #1d4ed8;">
+                        <span>I agree to the <a href="javascript:void(0)" data-open-legal="terms" style="color: #1d4ed8; font-weight: 700;">Terms of Service</a> and <a href="javascript:void(0)" data-open-legal="privacy" style="color: #1d4ed8; font-weight: 700;">Privacy Policy</a>.</span>
+                    </label>
+                    <button type="submit" class="btn btn-primary btn-block" style="padding: 0.78rem; font-weight: 700; background: #1d4ed8; border-color: #1d4ed8;">Create Customer Account</button>
+                </form>
+
+                <!-- Forgot / Reset Password Form -->
+                <form id="customer-reset-form" style="display: none;" autocomplete="off">
+                    <div style="font-size: 0.8rem; color: #475569; margin-bottom: 0.85rem;">Verify your registered Mobile Number and Full Name to set a new password.</div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label class="form-label" for="cust-reset-phone">Registered Mobile Phone: *</label>
+                        <input type="tel" id="cust-reset-phone" class="form-control" placeholder="e.g. 09171234567" maxlength="11" inputmode="numeric" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label class="form-label" for="cust-reset-name">Registered Full Name: *</label>
+                        <input type="text" id="cust-reset-name" class="form-control" placeholder="Exact name used on signup" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.9rem;">
+                        <label class="form-label" for="cust-reset-password">New Password (min. 8 chars): *</label>
+                        <div style="position: relative;">
+                            <input type="password" id="cust-reset-password" class="form-control" placeholder="Enter new password (min. 8 chars)" minlength="8" style="padding-right: 2.5rem;" required>
+                            <button type="button" class="btn-toggle-pw" data-target="cust-reset-password" title="Show/Hide Password" style="position: absolute; right: 0.65rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: #64748b; cursor: pointer; padding: 0.25rem; display: flex; align-items: center;">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block" style="padding: 0.75rem; font-weight: 700; background: #1d4ed8; border-color: #1d4ed8; margin-bottom: 0.55rem;">Reset Password</button>
+                    <div style="text-align: center;">
+                        <a href="javascript:void(0)" id="btn-back-cust-signin" style="font-size: 0.78rem; color: #64748b; text-decoration: none; font-weight: 600;">&larr; Back to Sign In</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Customer My Orders -->
+    <div id="customer-orders-modal" class="modal-overlay">
+        <div class="modal-dialog" style="max-width: 560px;">
+            <div class="modal-header" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 0.9rem;">
+                <div>
+                    <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0;">My Laundry Orders</h3>
+                    <div id="cust-orders-subtitle" style="font-size: 0.78rem; color: #64748b;">Your active and past Job Orders</div>
+                </div>
+                <button type="button" id="btn-close-customer-orders" class="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body" style="padding: 1.1rem; max-height: 65vh; overflow-y: auto;">
+                <div id="customer-orders-list" style="display: flex; flex-direction: column; gap: 0.65rem;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Terms of Service & Privacy Policy -->
+    <div id="legal-privacy-modal" class="modal-overlay">
+        <div class="modal-dialog" style="max-width: 620px;">
+            <div class="modal-header" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 0.9rem;">
+                <div>
+                    <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0;">Terms of Service &amp; Privacy Policy</h3>
+                    <div style="font-size: 0.76rem; color: #64748b;">How Aquart Laundry Station protects your account and order information</div>
+                </div>
+                <button type="button" id="btn-close-legal-modal" class="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body" style="padding: 1.25rem; max-height: 68vh; overflow-y: auto; font-size: 0.84rem; color: #334155; line-height: 1.6;">
+                <h4 style="font-size: 0.92rem; font-weight: 800; color: #0f172a; margin-bottom: 0.35rem;">1. Information We Collect</h4>
+                <p style="margin-bottom: 0.85rem;">Aquart Laundry Station collects only the information necessary to process your laundry orders: your <strong>Full Name</strong>, <strong>Mobile Phone Number</strong> (for SMS order-ready alerts), <strong>Delivery Address</strong> (when doorstep service is requested), and <strong>Payment Reference / Proof</strong> (for GCash/Maya verification).</p>
+
+                <h4 style="font-size: 0.92rem; font-weight: 800; color: #0f172a; margin-bottom: 0.35rem;">2. Purpose &amp; Use of Data</h4>
+                <p style="margin-bottom: 0.85rem;">Your data is used strictly for Job Order tracking, automated SMS notifications, doorstep pickup/delivery coordination, receipt issuance, and customer support. We never sell or share your information with third-party marketers.</p>
+
+                <h4 style="font-size: 0.92rem; font-weight: 800; color: #0f172a; margin-bottom: 0.35rem;">3. Data Security &amp; Retention</h4>
+                <p style="margin-bottom: 0.85rem;">Customer passwords are cryptographically hashed (SHA-256), and public order tracking masks full customer names. Records are retained only as long as necessary for active service fulfillment and accounting.</p>
+
+                <h4 style="font-size: 0.92rem; font-weight: 800; color: #0f172a; margin-bottom: 0.35rem;">4. Your Privacy Rights</h4>
+                <p style="margin-bottom: 0.85rem;">You have the right to access, correct, or request deletion of your personal data. Contact our Station Desk at <strong>+63 (082) 298-5432</strong> or <strong>support@aquartlaundry.com</strong>.</p>
+
+                <h4 style="font-size: 0.92rem; font-weight: 800; color: #0f172a; margin-bottom: 0.35rem;">5. Terms of Service</h4>
+                <p style="margin-bottom: 0;">Unclaimed laundry after 30 days may incur storage fees. Please check garments for valuables before drop-off. By submitting a reservation, delivery request, or account registration, you agree to these terms.</p>
+            </div>
+        </div>
+    </div>
+
     <!-- Standalone Offline QR Code and Store scripts -->
     <script src="js/qrcode.min.js"></script>
-    <script src="js/store.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/store.js?v=20261221"></script>
+    <script src="js/app.js?v=20261221"></script>
 </body>
 </html>
