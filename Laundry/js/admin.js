@@ -1,4 +1,4 @@
-wa/**
+/**
  * FreshWave Laundry Station - Manager & Admin Analytics Dashboard
  * Revenue KPI metrics, interactive Canvas charts, Inventory stock tracker
  * with low-stock alerts, and Customer CRM records.
@@ -11,6 +11,8 @@ document.addEventListener('DOMContentLoaded', function () {
     renderAdminDashboard();
     initRestockModal();
     initAddEmployeeModal();
+    initAddInventoryModal();
+    initStationSettingsForm();
 
     // Clean Slate & Demo Data actions
     const cleanSlateBtn = document.getElementById('btn-admin-clean-slate');
@@ -52,7 +54,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Re-render when storage changes across tabs (fallback)
     window.addEventListener('storage', (e) => {
-        if (e.key === 'freshwave_orders' || e.key === 'freshwave_orders_sync' || e.key === 'freshwave_inventory' || e.key === 'freshwave_inventory_sync' || e.key === 'freshwave_users' || e.key === 'freshwave_feedbacks' || e.key === 'freshwave_feedback_sync' || e.key === 'aquart_realtime_event') {
+        if (e.key === 'freshwave_orders' || e.key === 'freshwave_orders_sync' || e.key === 'freshwave_inventory' || e.key === 'freshwave_inventory_sync' || e.key === 'freshwave_users' || e.key === 'freshwave_customers' || e.key === 'aquart_customer_accounts' || e.key === 'freshwave_feedbacks' || e.key === 'freshwave_feedback_sync' || e.key === 'aquart_realtime_event') {
             renderAdminDashboard();
         }
     });
@@ -112,8 +114,8 @@ function renderDailyRevenueChart(dailyRevenue) {
     const ctx = canvas.getContext('2d');
     const dpr = window.devicePixelRatio || 1;
 
-    const width = canvas.parentElement.clientWidth || 500;
-    const height = 220;
+    const width = Math.max(260, canvas.parentElement.clientWidth || 500);
+    const height = 240;
     canvas.width = width * dpr;
     canvas.height = height * dpr;
     canvas.style.width = `${width}px`;
@@ -122,39 +124,60 @@ function renderDailyRevenueChart(dailyRevenue) {
 
     ctx.clearRect(0, 0, width, height);
 
-    // Last 7 days data
+    // Last 7 days data with abbreviated MM/DD labels
     const days = [];
     for (let i = 6; i >= 0; i--) {
         const d = new Date();
         d.setDate(d.getDate() - i);
         const iso = d.toISOString().split('T')[0];
-        const label = d.toLocaleDateString('en-PH', { weekday: 'short', month: 'numeric', day: 'numeric' });
-        days.push({ iso, label, amount: dailyRevenue[iso] || 0 });
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        days.push({ iso, label: `${mm}/${dd}`, amount: Number(dailyRevenue[iso] || 0) });
     }
 
-    const maxAmt = Math.max(1000, ...days.map(d => d.amount));
-    const paddingLeft = 50;
-    const paddingBottom = 30;
-    const chartWidth = width - paddingLeft - 20;
-    const chartHeight = height - paddingBottom - 20;
-    const barWidth = Math.min(36, (chartWidth / days.length) * 0.55);
+    const totalRevenue7d = days.reduce((sum, d) => sum + d.amount, 0);
+    if (totalRevenue7d === 0) {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(10, 10, width - 20, height - 20);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.strokeRect(10, 10, width - 20, height - 20);
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 13px Plus Jakarta Sans, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('No sales in the last 7 days', width / 2, height / 2 - 8);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px Plus Jakarta Sans, sans-serif';
+        ctx.fillText('Paid orders will appear here automatically.', width / 2, height / 2 + 12);
+        return;
+    }
+
+    const maxAmt = Math.max(500, ...days.map(d => d.amount));
+    const paddingLeft = 48;
+    const paddingRight = 14;
+    const paddingBottom = width < 400 ? 38 : 30;
+    const paddingTop = 22;
+    const chartWidth = width - paddingLeft - paddingRight;
+    const chartHeight = height - paddingBottom - paddingTop;
+    const barWidth = Math.min(34, (chartWidth / days.length) * 0.56);
     const step = chartWidth / days.length;
 
     // Grid lines
     ctx.strokeStyle = '#e2e8f0';
     ctx.lineWidth = 1;
     ctx.font = '10px Plus Jakarta Sans, sans-serif';
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#64748b';
     ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
 
     for (let i = 0; i <= 4; i++) {
         const yVal = (maxAmt / 4) * i;
         const yPos = height - paddingBottom - (chartHeight / 4) * i;
         ctx.beginPath();
         ctx.moveTo(paddingLeft, yPos);
-        ctx.lineTo(width - 20, yPos);
+        ctx.lineTo(width - paddingRight, yPos);
         ctx.stroke();
-        ctx.fillText(`₱${Math.round(yVal)}`, paddingLeft - 6, yPos + 3);
+        ctx.fillText(`₱${Math.round(yVal)}`, paddingLeft - 6, yPos);
     }
 
     // Draw Bars
@@ -163,42 +186,55 @@ function renderDailyRevenueChart(dailyRevenue) {
         const barH = (day.amount / maxAmt) * chartHeight;
         const y = height - paddingBottom - barH;
 
-        // Gradient bar
         const grad = ctx.createLinearGradient(0, y, 0, height - paddingBottom);
         grad.addColorStop(0, '#0284c7');
         grad.addColorStop(1, '#38bdf8');
 
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.roundRect(x, y, barWidth, barH, [4, 4, 0, 0]);
+        ctx.roundRect(x, y, barWidth, Math.max(barH, day.amount > 0 ? 3 : 0), [4, 4, 0, 0]);
         ctx.fill();
 
-        // X-axis label
-        ctx.fillStyle = '#64748b';
-        ctx.textAlign = 'center';
+        // X-axis label (rotated slightly on narrow screens)
+        ctx.save();
+        ctx.fillStyle = '#475569';
         ctx.font = '10px Plus Jakarta Sans, sans-serif';
-        ctx.fillText(day.label, x + barWidth / 2, height - paddingBottom + 16);
+        const labelX = x + barWidth / 2;
+        const labelY = height - paddingBottom + (width < 400 ? 14 : 15);
+        ctx.translate(labelX, labelY);
+        if (width < 400) {
+            ctx.rotate(-0.45);
+            ctx.textAlign = 'right';
+        } else {
+            ctx.textAlign = 'center';
+        }
+        ctx.fillText(day.label, 0, 0);
+        ctx.restore();
 
         // Value on top of bar if > 0
         if (day.amount > 0) {
             ctx.fillStyle = '#0f172a';
             ctx.font = 'bold 9px Plus Jakarta Sans, sans-serif';
-            ctx.fillText(`₱${Math.round(day.amount)}`, x + barWidth / 2, y - 5);
+            ctx.textAlign = 'center';
+            ctx.fillText(`₱${Math.round(day.amount)}`, x + barWidth / 2, Math.max(10, y - 6));
         }
     });
 }
 
 /**
  * HIGH-DPI CANVAS DOUGHNUT CHART: Popular Services Breakdown
+ * Legend rendered below the chart in HTML to prevent truncation on any screen width.
  */
 function renderServiceBreakdownChart(servicesBreakdown) {
     const canvas = document.getElementById('service-breakdown-chart');
+    const legendEl = document.getElementById('service-breakdown-legend');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const dpr = window.devicePixelRatio || 1;
+    const esc = LaundryStore.escapeHtml ? LaundryStore.escapeHtml : (s => String(s || ''));
 
-    const width = canvas.parentElement.clientWidth || 300;
-    const height = 220;
+    const width = Math.max(220, canvas.parentElement.clientWidth || 300);
+    const height = 200;
     canvas.width = width * dpr;
     canvas.height = height * dpr;
     canvas.style.width = `${width}px`;
@@ -212,13 +248,12 @@ function renderServiceBreakdownChart(servicesBreakdown) {
     const rawTotal = values.reduce((a, b) => a + b, 0);
 
     const colors = ['#0284c7', '#06b6d4', '#8b5cf6', '#10b981', '#f59e0b'];
-    const centerX = width * 0.38;
+    const centerX = width / 2;
     const centerY = height / 2;
-    const radius = Math.min(centerX - 15, centerY - 15);
-    const innerRadius = radius * 0.58;
+    const radius = Math.min(width / 2 - 20, height / 2 - 14);
+    const innerRadius = radius * 0.6;
 
     if (rawTotal === 0) {
-        // Draw elegant empty state ring
         ctx.fillStyle = '#f1f5f9';
         ctx.beginPath();
         ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
@@ -227,17 +262,16 @@ function renderServiceBreakdownChart(servicesBreakdown) {
         ctx.fill();
 
         ctx.fillStyle = '#94a3b8';
-        ctx.font = 'bold 16px Space Grotesk, sans-serif';
+        ctx.font = 'bold 18px Space Grotesk, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('0', centerX, centerY - 8);
-        ctx.font = '10px Plus Jakarta Sans, sans-serif';
-        ctx.fillText('Orders', centerX, centerY + 10);
-
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#94a3b8';
         ctx.font = '11px Plus Jakarta Sans, sans-serif';
-        ctx.fillText('No orders processed yet', width * 0.65, height / 2);
+        ctx.fillText('Orders', centerX, centerY + 12);
+
+        if (legendEl) {
+            legendEl.innerHTML = '<div style="font-size:0.82rem;color:#94a3b8;text-align:center;width:100%;">No orders processed yet.</div>';
+        }
         return;
     }
 
@@ -255,31 +289,27 @@ function renderServiceBreakdownChart(servicesBreakdown) {
         startAngle += sliceAngle;
     });
 
-    // Center text
     ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 16px Space Grotesk, sans-serif';
+    ctx.font = 'bold 18px Space Grotesk, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`${total}`, centerX, centerY - 8);
-    ctx.font = '10px Plus Jakarta Sans, sans-serif';
+    ctx.font = '11px Plus Jakarta Sans, sans-serif';
     ctx.fillStyle = '#64748b';
-    ctx.fillText('Orders', centerX, centerY + 10);
+    ctx.fillText('Orders', centerX, centerY + 12);
 
-    // Legend on the right side
-    const legendX = width * 0.72;
-    let legendY = 40;
-    ctx.textAlign = 'left';
-
-    labels.forEach((label, i) => {
-        ctx.fillStyle = colors[i % colors.length];
-        ctx.fillRect(legendX, legendY, 10, 10);
-
-        ctx.fillStyle = '#334155';
-        ctx.font = '10px Plus Jakarta Sans, sans-serif';
-        const shortName = label.split('(')[0].trim();
-        ctx.fillText(`${shortName} (${values[i]})`, legendX + 15, legendY + 9);
-        legendY += 22;
-    });
+    if (legendEl) {
+        legendEl.innerHTML = labels.map((label, i) => {
+            const count = values[i];
+            const pct = ((count / total) * 100).toFixed(1);
+            const color = colors[i % colors.length];
+            return `<div class="admin-donut-legend-item">
+                <span class="admin-donut-swatch" style="background:${color};"></span>
+                <span class="admin-donut-name">${esc(label)}</span>
+                <span class="admin-donut-val">${count} (${pct}%)</span>
+            </div>`;
+        }).join('');
+    }
 }
 
 /**
@@ -299,7 +329,7 @@ function renderInventoryTable() {
 
         const barColor = isLow ? '#ef4444' : (percent < 50 ? '#f59e0b' : '#10b981');
         const badgeHtml = isLow
-            ? `<span class="badge-unpaid" style="font-size: 0.7rem;">⚠️ LOW STOCK</span>`
+            ? `<span class="badge-unpaid" style="font-size: 0.7rem;">LOW STOCK</span>`
             : `<span class="badge-paid" style="font-size: 0.7rem;">OK</span>`;
 
         tr.innerHTML = `
@@ -320,9 +350,10 @@ function renderInventoryTable() {
             </td>
             <td>${badgeHtml}</td>
             <td>
-                <div style="display: flex; gap: 0.35rem;">
+                <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
                     <button class="btn btn-outline btn-sm btn-quick-use" data-id="${item.id}" title="Simulate using 1 unit">- Use 1</button>
                     <button class="btn btn-primary btn-sm btn-open-restock" data-id="${item.id}" data-name="${item.name}" data-unit="${item.unit}">+ Restock</button>
+                    <button class="btn btn-outline btn-sm btn-delete-inv" data-id="${item.id}" data-name="${item.name}" style="color: #dc2626; border-color: #fecaca;">Delete</button>
                 </div>
             </td>
         `;
@@ -346,6 +377,18 @@ function renderInventoryTable() {
             const name = this.getAttribute('data-name');
             const unit = this.getAttribute('data-unit');
             openRestockModal(id, name, unit);
+        });
+    });
+
+    document.querySelectorAll('.btn-delete-inv').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const id = this.getAttribute('data-id');
+            const name = this.getAttribute('data-name');
+            if (confirm(`Delete inventory item "${name}"?`)) {
+                LaundryStore.deleteInventoryItem(id);
+                renderAdminDashboard();
+                showAdminToast(`Deleted "${name}" from inventory.`);
+            }
         });
     });
 }
@@ -393,33 +436,143 @@ function openRestockModal(invId, name, unit) {
  */
 function renderCustomersTable() {
     const tableBody = document.getElementById('admin-customers-tbody');
+    const cardsEl = document.getElementById('admin-customers-cards');
     if (!tableBody) return;
+    const esc = LaundryStore.escapeHtml ? LaundryStore.escapeHtml : (s => String(s || ''));
 
-    const customers = LaundryStore.getCustomers();
+    const searchEl = document.getElementById('admin-cust-search');
+    const sortEl = document.getElementById('admin-cust-sort');
+    if (searchEl && !searchEl._bound) {
+        searchEl._bound = true;
+        searchEl.addEventListener('input', () => renderCustomersTable());
+    }
+    if (sortEl && !sortEl._bound) {
+        sortEl._bound = true;
+        sortEl.addEventListener('change', () => renderCustomersTable());
+    }
+
+    let customers = [...LaundryStore.getCustomers()];
+    const accounts = (LaundryStore.getCustomerAccounts ? LaundryStore.getCustomerAccounts() : []);
+    accounts.forEach(acct => {
+        const exists = customers.some(c => {
+            const cp = LaundryStore.normalizePhPhone ? LaundryStore.normalizePhPhone(c.phone) : c.phone;
+            return cp === acct.phone;
+        });
+        if (!exists) {
+            customers.unshift({
+                id: acct.id,
+                name: acct.fullName,
+                phone: acct.phone,
+                address: acct.address || 'Registered Customer',
+                ordersCount: 0,
+                totalSpent: 0
+            });
+        }
+    });
+
+    const q = (searchEl?.value || '').trim().toLowerCase();
+    if (q) {
+        customers = customers.filter(c =>
+            (c.name || '').toLowerCase().includes(q) ||
+            (c.phone || '').toLowerCase().includes(q) ||
+            (c.id || '').toLowerCase().includes(q)
+        );
+    }
+
+    const sortBy = sortEl?.value || 'recent';
+    if (sortBy === 'name') customers.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    else if (sortBy === 'spent') customers.sort((a, b) => (b.totalSpent || 0) - (a.totalSpent || 0));
+    else if (sortBy === 'orders') customers.sort((a, b) => (b.ordersCount || 0) - (a.ordersCount || 0));
+
     tableBody.innerHTML = '';
+    if (cardsEl) cardsEl.innerHTML = '';
+    if (customers.length === 0) {
+        const emptyMsg = 'No matching customers found.';
+        tableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 1.25rem; color: #94a3b8;">${emptyMsg}</td></tr>`;
+        if (cardsEl) cardsEl.innerHTML = `<div class="admin-mobile-empty">${emptyMsg}</div>`;
+        return;
+    }
 
     customers.forEach(cust => {
+        const safeName = esc(cust.name);
+        const safeId = esc(cust.id);
+        const safePhone = esc(cust.phone || 'N/A');
+        const safeAddr = esc(cust.address || 'N/A');
+        const spentStr = (cust.totalSpent || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td>
-                <div style="font-weight: 700; color: #0f172a;">${cust.name}</div>
-                <div style="font-size: 0.75rem; color: #94a3b8;">${cust.id}</div>
+                <div style="font-weight: 700; color: #0f172a;">${safeName}</div>
+                <div style="font-size: 0.75rem; color: #94a3b8;">${safeId}</div>
             </td>
             <td>
-                <div style="font-size: 0.82rem; color: #475569;">${cust.phone || 'N/A'}</div>
-                <div style="font-size: 0.75rem; color: #94a3b8;">${cust.address || 'N/A'}</div>
+                <div style="font-size: 0.82rem; color: #475569;">${safePhone}</div>
+                <div style="font-size: 0.75rem; color: #94a3b8;">${safeAddr}</div>
             </td>
             <td>
-                <span class="badge-paid" style="font-size: 0.75rem;">${cust.ordersCount || 1} orders</span>
+                <span class="badge-paid" style="font-size: 0.75rem;">${cust.ordersCount ?? 0} orders</span>
             </td>
             <td>
-                <div style="font-weight: 800; color: #0284c7;">₱${(cust.totalSpent || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</div>
+                <div style="font-weight: 800; color: #0284c7;">₱${spentStr}</div>
             </td>
             <td>
-                <a href="staff.html" class="btn btn-outline btn-sm">View in Staff</a>
+                <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
+                    <a href="staff.html" class="btn btn-outline btn-sm">View in Staff</a>
+                    <button type="button" class="btn btn-outline btn-sm btn-reset-cust-pw" data-id="${safeId}" data-phone="${esc(cust.phone || '')}" data-name="${safeName}" style="color: #1d4ed8; border-color: #bfdbfe;">Reset PW</button>
+                    <button type="button" class="btn btn-outline btn-sm btn-delete-customer" data-id="${safeId}" data-phone="${esc(cust.phone || '')}" data-name="${safeName}" style="color: #dc2626; border-color: #fecaca;">Remove</button>
+                </div>
             </td>
         `;
         tableBody.appendChild(tr);
+
+        if (cardsEl) {
+            const card = document.createElement('div');
+            card.className = 'admin-mobile-card';
+            card.innerHTML = `
+                <div class="admin-mobile-card-top">
+                    <div>
+                        <div style="font-weight: 700; color: #0f172a;">${safeName}</div>
+                        <div style="font-size: 0.75rem; color: #64748b;">${safePhone} • ${safeId}</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-weight: 800; color: #0284c7;">₱${spentStr}</div>
+                        <span class="badge-paid" style="font-size: 0.7rem;">${cust.ordersCount ?? 0} orders</span>
+                    </div>
+                </div>
+                <div style="font-size: 0.78rem; color: #64748b; margin: 0.35rem 0 0.65rem;">${safeAddr}</div>
+                <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-outline btn-sm btn-reset-cust-pw" data-id="${safeId}" data-phone="${esc(cust.phone || '')}" data-name="${safeName}" style="color: #1d4ed8; border-color: #bfdbfe;">Reset PW</button>
+                    <button type="button" class="btn btn-outline btn-sm btn-delete-customer" data-id="${safeId}" data-phone="${esc(cust.phone || '')}" data-name="${safeName}" style="color: #dc2626; border-color: #fecaca;">Remove</button>
+                </div>
+            `;
+            cardsEl.appendChild(card);
+        }
+    });
+
+    document.querySelectorAll('.btn-reset-cust-pw').forEach(btn => {
+        btn.addEventListener('click', async function () {
+            const id = this.getAttribute('data-id');
+            const phone = this.getAttribute('data-phone');
+            const name = this.getAttribute('data-name');
+            const np = prompt(`Enter new password for ${name} (${phone}) [min. 8 characters]:`);
+            if (!np) return;
+            const res = await LaundryStore.adminResetCustomerPassword(id, phone, np);
+            showAdminToast(res.message);
+        });
+    });
+
+    document.querySelectorAll('.btn-delete-customer').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const id = this.getAttribute('data-id');
+            const phone = this.getAttribute('data-phone');
+            const name = this.getAttribute('data-name');
+            if (confirm(`Remove customer "${name}" (${phone || id}) from Customer Records & Registered Accounts?`)) {
+                LaundryStore.deleteCustomer(id, phone);
+                renderCustomersTable();
+                showAdminToast(`Removed customer ${name}.`);
+            }
+        });
     });
 }
 
@@ -462,48 +615,89 @@ function initAdminSession() {
  */
 function renderEmployeesTable() {
     const tableBody = document.getElementById('admin-employees-tbody');
+    const cardsEl = document.getElementById('admin-employees-cards');
     if (!tableBody) return;
+    const esc = LaundryStore.escapeHtml ? LaundryStore.escapeHtml : (s => String(s || ''));
 
     const users = LaundryStore.getUsers();
     const currentUser = LaundryStore.getCurrentUser();
     tableBody.innerHTML = '';
+    if (cardsEl) cardsEl.innerHTML = '';
 
     users.forEach(u => {
         const isCurrent = currentUser && currentUser.id === u.id;
         const dateStr = u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Initial';
         const roleBadgeClass = u.role === 'admin' ? 'role-pill admin' : 'role-pill staff';
         const roleLabel = u.role === 'admin' ? 'Station Supervisor' : 'Cashier / POS Staff';
+        const safeName = esc(u.fullName);
+        const safeUsername = esc(u.username);
+        const safeEmail = esc(u.email || (u.username + '@aquartlaundry.ph'));
+        const safeId = esc(u.id);
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td>
                 <div style="font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 0.4rem;">
-                    <span>${u.fullName}</span>
+                    <span>${safeName}</span>
                     ${isCurrent ? '<span style="font-size: 0.65rem; background: #e0f2fe; color: #0284c7; padding: 2px 6px; border-radius: 4px; font-weight: 700;">YOU</span>' : ''}
                 </div>
-                <div style="font-size: 0.75rem; color: #94a3b8;">${u.id}</div>
+                <div style="font-size: 0.75rem; color: #94a3b8;">${safeId}</div>
             </td>
             <td>
-                <code style="background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.85rem; color: #0f172a; font-weight: 600;">${u.username}</code>
+                <code style="background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.85rem; color: #0f172a; font-weight: 600;">${safeUsername}</code>
             </td>
             <td>
                 <span class="${roleBadgeClass}">${roleLabel}</span>
             </td>
             <td>
-                <span style="font-size: 0.82rem; color: #475569;">${u.email || (u.username + '@aquartlaundry.ph')}</span>
+                <span style="font-size: 0.82rem; color: #475569;">${safeEmail}</span>
             </td>
             <td>
                 <span style="font-size: 0.8rem; color: #64748b;">${dateStr}</span>
             </td>
             <td>
-                ${isCurrent ? '<span style="font-size: 0.75rem; color: #94a3b8; font-style: italic;">Active Session</span>' : `
-                    <button type="button" class="btn btn-outline btn-sm btn-delete-emp" data-user-id="${u.id}" data-name="${u.fullName}" style="color: #dc2626; border-color: #fecaca; font-size: 0.75rem; padding: 3px 8px;">
-                        Remove
-                    </button>
-                `}
+                <div style="display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center;">
+                    <button type="button" class="btn btn-outline btn-sm btn-reset-emp-pw" data-user-id="${safeId}" data-name="${safeName}" style="color: #1d4ed8; border-color: #bfdbfe; font-size: 0.75rem; padding: 3px 8px;">Reset PW</button>
+                    ${isCurrent ? '<span style="font-size: 0.75rem; color: #94a3b8; font-style: italic;">Active Session</span>' : `
+                        <button type="button" class="btn btn-outline btn-sm btn-delete-emp" data-user-id="${safeId}" data-name="${safeName}" style="color: #dc2626; border-color: #fecaca; font-size: 0.75rem; padding: 3px 8px;">
+                            Remove
+                        </button>
+                    `}
+                </div>
             </td>
         `;
         tableBody.appendChild(tr);
+
+        if (cardsEl) {
+            const card = document.createElement('div');
+            card.className = 'admin-mobile-card';
+            card.innerHTML = `
+                <div class="admin-mobile-card-top">
+                    <div>
+                        <div style="font-weight: 700; color: #0f172a;">${safeName} ${isCurrent ? '<span style="font-size:0.65rem;background:#e0f2fe;color:#0284c7;padding:1px 5px;border-radius:4px;">YOU</span>' : ''}</div>
+                        <div style="font-size: 0.75rem; color: #64748b;">@${safeUsername} • ${safeEmail}</div>
+                    </div>
+                    <span class="${roleBadgeClass}">${roleLabel}</span>
+                </div>
+                <div style="font-size: 0.74rem; color: #94a3b8; margin: 0.3rem 0 0.6rem;">Created: ${dateStr}</div>
+                <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-outline btn-sm btn-reset-emp-pw" data-user-id="${safeId}" data-name="${safeName}" style="color: #1d4ed8; border-color: #bfdbfe;">Reset PW</button>
+                    ${isCurrent ? '' : `<button type="button" class="btn btn-outline btn-sm btn-delete-emp" data-user-id="${safeId}" data-name="${safeName}" style="color: #dc2626; border-color: #fecaca;">Remove</button>`}
+                </div>
+            `;
+            cardsEl.appendChild(card);
+        }
+    });
+
+    document.querySelectorAll('.btn-reset-emp-pw').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const userId = this.getAttribute('data-user-id');
+            const name = this.getAttribute('data-name');
+            const np = prompt(`Enter new password for ${name} (min. 8 characters):`);
+            if (!np) return;
+            const res = LaundryStore.adminResetEmployeePassword(userId, np);
+            showAdminToast(res.message);
+        });
     });
 
     // Wire delete buttons
@@ -596,50 +790,68 @@ function renderFeedbacksSection() {
     }
 
     const tbody = document.getElementById('admin-feedbacks-tbody');
+    const cardsEl = document.getElementById('admin-feedbacks-cards');
     if (!tbody) return;
+    const esc = LaundryStore.escapeHtml ? LaundryStore.escapeHtml : (s => String(s || ''));
 
     const list = LaundryStore.getFeedbacks();
     if (!list || list.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="6" style="text-align: center; padding: 2rem; color: #64748b;">
-                    No customer ratings or reviews submitted yet. When customers complete an order on the tracker or web portal, their feedback will appear here in real-time.
-                </td>
-            </tr>
-        `;
+        const emptyMsg = 'No customer ratings or reviews submitted yet.';
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 2rem; color: #64748b;">${emptyMsg}</td></tr>`;
+        if (cardsEl) cardsEl.innerHTML = `<div class="admin-mobile-empty">${emptyMsg}</div>`;
         return;
     }
 
     tbody.innerHTML = '';
+    if (cardsEl) cardsEl.innerHTML = '';
     list.forEach(fb => {
         const tr = document.createElement('tr');
         const starsHtml = '★'.repeat(fb.rating || 5) + '☆'.repeat(Math.max(0, 5 - (fb.rating || 5)));
         const starColor = (fb.rating >= 4) ? '#f59e0b' : ((fb.rating === 3) ? '#0284c7' : '#ef4444');
         const dateStr = fb.submittedAt ? new Date(fb.submittedAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '--';
+        const safeName = esc(fb.customerName || 'Customer');
+        const safeComment = fb.comment ? `<em>"${esc(fb.comment)}"</em>` : '<span style="color: #94a3b8;">No written comment</span>';
 
         tr.innerHTML = `
             <td style="font-family: monospace; font-weight: 700; color: #0284c7;">
-                ${fb.orderId || 'Direct'}
+                ${esc(fb.orderId || 'Direct')}
             </td>
             <td>
-                <strong style="color: #0f172a;">${fb.customerName || 'Customer'}</strong>
-                ${fb.customerPhone ? `<div style="font-size: 0.75rem; color: #64748b;">${fb.customerPhone}</div>` : ''}
+                <strong style="color: #0f172a;">${safeName}</strong>
+                ${fb.customerPhone ? `<div style="font-size: 0.75rem; color: #64748b;">${esc(fb.customerPhone)}</div>` : ''}
             </td>
             <td style="font-size: 0.85rem; color: #475569;">
-                ${fb.serviceName || 'General Laundry'}
+                ${esc(fb.serviceName || 'General Laundry')}
             </td>
             <td>
                 <div style="color: ${starColor}; font-size: 1.1rem; letter-spacing: 2px;">${starsHtml}</div>
                 <div style="font-size: 0.72rem; font-weight: 700; color: ${starColor};">${fb.rating} of 5 Stars</div>
             </td>
             <td style="max-width: 280px; font-size: 0.82rem; color: #334155;">
-                ${fb.comment ? `<em>"${fb.comment}"</em>` : '<span style="color: #94a3b8;">No written comment</span>'}
+                ${safeComment}
             </td>
             <td style="font-size: 0.78rem; color: #64748b;">
                 ${dateStr}
             </td>
         `;
         tbody.appendChild(tr);
+
+        if (cardsEl) {
+            const card = document.createElement('div');
+            card.className = 'admin-mobile-card';
+            card.innerHTML = `
+                <div class="admin-mobile-card-top">
+                    <div>
+                        <div style="font-weight: 700; color: #0f172a;">${safeName}</div>
+                        <div style="font-size: 0.74rem; font-family: monospace; color: #0284c7;">${esc(fb.orderId || 'Direct')} • ${esc(fb.serviceName || 'Laundry')}</div>
+                    </div>
+                    <div style="text-align: right; color: ${starColor}; font-size: 0.95rem;">${starsHtml}</div>
+                </div>
+                <div style="font-size: 0.82rem; color: #334155; margin: 0.45rem 0;">${safeComment}</div>
+                <div style="font-size: 0.72rem; color: #94a3b8;">${dateStr}</div>
+            `;
+            cardsEl.appendChild(card);
+        }
     });
 }
 
@@ -649,7 +861,7 @@ function showAdminToast(msg) {
     } else {
         let toast = document.createElement('div');
         toast.className = 'toast';
-        toast.innerHTML = `<span>🔔</span> <span>${msg}</span>`;
+        toast.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> <span>${msg}</span>`;
         let container = document.querySelector('.toast-container');
         if (!container) {
             container = document.createElement('div');
@@ -660,3 +872,104 @@ function showAdminToast(msg) {
         setTimeout(() => toast.remove(), 3500);
     }
 }
+
+function initAddInventoryModal() {
+    const modal = document.getElementById('add-inv-modal');
+    const openBtn = document.getElementById('btn-open-add-inv');
+    const closeBtn = document.getElementById('btn-close-add-inv');
+    const form = document.getElementById('add-inv-form');
+    if (!modal || !form) return;
+
+    if (openBtn) openBtn.addEventListener('click', () => modal.classList.add('active'));
+    if (closeBtn) closeBtn.addEventListener('click', () => modal.classList.remove('active'));
+
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('new-inv-name').value;
+        const category = document.getElementById('new-inv-category').value;
+        const unit = document.getElementById('new-inv-unit').value;
+        const stock = document.getElementById('new-inv-stock').value;
+        const minStock = document.getElementById('new-inv-min').value;
+        LaundryStore.addInventoryItem({ name, category, unit, stock, minStock });
+        modal.classList.remove('active');
+        form.reset();
+        renderAdminDashboard();
+        showAdminToast(`Added "${name}" to inventory!`);
+    });
+}
+
+function initStationSettingsForm() {
+    const form = document.getElementById('station-settings-form');
+    if (!form || !LaundryStore.getStationSettings) return;
+
+    const s = LaundryStore.getStationSettings();
+    const addrEl = document.getElementById('set-station-address');
+    const phoneEl = document.getElementById('set-station-phone');
+    const wdfEl = document.getElementById('set-price-wdf');
+    const wdpEl = document.getElementById('set-price-wdp');
+    const dcEl = document.getElementById('set-price-dc');
+    const hcEl = document.getElementById('set-price-hc');
+    const fabEl = document.getElementById('set-addon-fabcon');
+    const blEl = document.getElementById('set-addon-bleach');
+    const rushEl = document.getElementById('set-addon-rush');
+    const bagEl = document.getElementById('set-addon-ecobag');
+    const delEl = document.getElementById('set-addon-delivery');
+
+    if (addrEl) addrEl.value = s.address || '';
+    if (phoneEl) phoneEl.value = s.phone || '';
+    if (wdfEl) wdfEl.value = s.prices['wash-dry-fold'] || 35;
+    if (wdpEl) wdpEl.value = s.prices['wash-dry-press'] || 55;
+    if (dcEl) dcEl.value = s.prices['dry-cleaning'] || 120;
+    if (hcEl) hcEl.value = s.prices['heavy-comforter'] || 65;
+    if (fabEl) fabEl.value = (s.addons && s.addons.fabcon != null) ? s.addons.fabcon : 20;
+    if (blEl) blEl.value = (s.addons && s.addons.bleach != null) ? s.addons.bleach : 25;
+    if (rushEl) rushEl.value = (s.addons && s.addons.rush != null) ? s.addons.rush : 50;
+    if (bagEl) bagEl.value = (s.addons && s.addons.ecobag != null) ? s.addons.ecobag : 25;
+    if (delEl) delEl.value = (s.addons && s.addons.delivery != null) ? s.addons.delivery : 50;
+
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        LaundryStore.saveStationSettings({
+            address: addrEl.value,
+            phone: phoneEl.value,
+            prices: {
+                'wash-dry-fold': Number(wdfEl.value) || 35,
+                'wash-dry-press': Number(wdpEl.value) || 55,
+                'dry-cleaning': Number(dcEl.value) || 120,
+                'heavy-comforter': Number(hcEl.value) || 65
+            },
+            addons: {
+                fabcon: Number(fabEl.value) || 0,
+                bleach: Number(blEl.value) || 0,
+                rush: Number(rushEl.value) || 0,
+                ecobag: Number(bagEl.value) || 0,
+                delivery: Number(delEl.value) || 0
+            }
+        });
+        showAdminToast('Station address, phone, and service prices updated!');
+    });
+}
+
+// P3: Back-to-top button visibility & sticky section nav active state
+(function initAdminScrollHelpers() {
+    const backBtn = document.getElementById('btn-back-to-top');
+    const chips = Array.from(document.querySelectorAll('.admin-nav-chip'));
+    if (!backBtn && chips.length === 0) return;
+
+    window.addEventListener('scroll', () => {
+        if (backBtn) {
+            backBtn.classList.toggle('visible', window.scrollY > 360);
+        }
+        if (chips.length > 0) {
+            let activeHref = '#sec-overview';
+            chips.forEach(c => {
+                const href = c.getAttribute('href');
+                const target = href ? document.querySelector(href) : null;
+                if (target && target.getBoundingClientRect().top <= 160) {
+                    activeHref = href;
+                }
+            });
+            chips.forEach(c => c.classList.toggle('active', c.getAttribute('href') === activeHref));
+        }
+    }, { passive: true });
+})();
