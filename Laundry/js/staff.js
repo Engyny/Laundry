@@ -17,6 +17,8 @@ document.addEventListener('DOMContentLoaded', function () {
     initReceiptModal();
     initReceiptProofModal();
     initNotificationLog();
+    initInquiryLog();
+    initDeliveryPanel();
 
     // Instant Dual-Channel Real-time Broadcast Bus
     if (window.AquartRealtimeBus) {
@@ -25,6 +27,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 renderOrdersTable();
                 renderNotificationLog();
                 renderStaffConsumables();
+                renderDeliveryPanel();
                 if (msg.payload && msg.payload.isNew) {
                     const order = msg.payload.order;
                     if (order && order.isOnlineReservation) {
@@ -39,12 +42,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 renderOrdersTable();
                 renderNotificationLog();
                 renderStaffConsumables();
+                renderDeliveryPanel();
             } else if (msg.type === 'INVENTORY_UPDATED') {
                 renderStaffConsumables();
+            } else if (msg.type === 'INQUIRY_UPDATED') {
+                renderInquiryLog();
             } else if (msg.type === 'SYSTEM_RESET') {
                 renderOrdersTable();
                 renderNotificationLog();
                 renderStaffConsumables();
+                renderDeliveryPanel();
                 showToast(`⚡ System Data Synchronized (${msg.payload.mode === 'clean_slate' ? 'Clean Slate' : 'Demo Data'})`);
             }
         });
@@ -55,6 +62,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (e.key === 'freshwave_orders' || e.key === 'freshwave_orders_sync' || e.key === 'aquart_realtime_event') {
             renderOrdersTable();
             renderNotificationLog();
+            renderDeliveryPanel();
         }
         if (e.key === 'freshwave_inventory' || e.key === 'freshwave_inventory_sync') {
             renderStaffConsumables();
@@ -65,6 +73,7 @@ document.addEventListener('DOMContentLoaded', function () {
         renderOrdersTable();
         renderNotificationLog();
         renderStaffConsumables();
+        renderDeliveryPanel();
     });
 
     window.addEventListener('freshwave_inventory_updated', () => {
@@ -76,6 +85,7 @@ document.addEventListener('DOMContentLoaded', function () {
         renderOrdersTable();
         renderNotificationLog();
         renderStaffConsumables();
+        renderDeliveryPanel();
     });
 
     document.addEventListener('visibilitychange', () => {
@@ -83,6 +93,7 @@ document.addEventListener('DOMContentLoaded', function () {
             renderOrdersTable();
             renderNotificationLog();
             renderStaffConsumables();
+            renderDeliveryPanel();
         }
     });
 
@@ -92,6 +103,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (lastSync && lastSync !== window._lastLocalSync) {
             window._lastLocalSync = lastSync;
             renderOrdersTable();
+            renderDeliveryPanel();
         }
     }, 2500);
 });
@@ -199,28 +211,33 @@ function renderOrdersTable() {
     renderReservationAlerts();
 
     const tableBody = document.getElementById('staff-orders-tbody');
+    const cardsContainer = document.getElementById('staff-orders-cards');
     if (!tableBody) return;
 
     const orders = LaundryStore.getOrders();
+    const esc = LaundryStore.escapeHtml ? LaundryStore.escapeHtml : (s => String(s || ''));
     const query = (document.getElementById('staff-search-input')?.value || '').toLowerCase().trim();
 
     let filtered = orders.filter(o => {
         const matchesStatus = (currentFilter === 'all') ? true : (o.status === currentFilter);
         const matchesQuery = query === '' ||
             o.id.toLowerCase().includes(query) ||
-            o.customerName.toLowerCase().includes(query) ||
+            (o.customerName || '').toLowerCase().includes(query) ||
             (o.customerPhone && o.customerPhone.includes(query));
         return matchesStatus && matchesQuery;
     });
 
     tableBody.innerHTML = '';
+    if (cardsContainer) cardsContainer.innerHTML = '';
 
     if (filtered.length === 0) {
-        tableBody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 2.5rem 1rem; color: #64748b;">
-            <div style="font-size: 2rem; margin-bottom: 0.5rem;">🧺</div>
+        const emptyHtml = `<div style="text-align: center; padding: 2.5rem 1rem; color: #64748b;">
+            <div style="margin-bottom: 0.5rem; color: #94a3b8; display: flex; justify-content: center;"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
             <div style="font-weight: 700; color: #0f172a; margin-bottom: 0.2rem;">No Job Orders in Station Queue</div>
-            <div style="font-size: 0.85rem; color: #94a3b8;">Click "+ New Job Order (F2)" to log a counter drop-off or wait for customer online bookings.</div>
-        </td></tr>`;
+            <div style="font-size: 0.85rem; color: #94a3b8;">Click "+ New Job Order" to log a counter drop-off or wait for customer online bookings.</div>
+        </div>`;
+        tableBody.innerHTML = `<tr><td colspan="8" style="padding: 0;">${emptyHtml}</td></tr>`;
+        if (cardsContainer) cardsContainer.innerHTML = `<div class="card" style="padding: 1rem;">${emptyHtml}</div>`;
         return;
     }
 
@@ -232,7 +249,7 @@ function renderOrdersTable() {
 
         // Status badge
         const sDef = ORDER_STATUSES.find(s => s.key === order.status) || {};
-        const statusHtml = `<span class="status-badge status-${order.status}">${sDef.icon || '📌'} ${sDef.label || order.status}</span>`;
+        const statusHtml = `<span class="status-badge status-${order.status}">${sDef.icon || '•'} ${sDef.label || order.status}</span>`;
 
         // Payment badge
         let payHtml = '';
@@ -244,7 +261,7 @@ function renderOrdersTable() {
                     VERIFYING: ₱${order.totalAmount.toFixed(2)}
                 </span>
                 <div style="font-size: 0.72rem; color: #0284c7; font-weight: 700; margin-top: 2px;">
-                    ${order.paymentMethod || 'Online Transfer'}
+                    ${esc(order.paymentMethod || 'Online Transfer')}
                 </div>
             `;
         } else {
@@ -255,34 +272,40 @@ function renderOrdersTable() {
         const nextActionHtml = getNextActionButtons(order);
 
         const createdDate = new Date(order.createdAt).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit', hour12: true });
+        const safeName = esc(order.customerName);
+        const safePhone = esc(order.customerPhone || 'N/A');
+        const safeService = esc(order.serviceName);
+        const safeNotes = esc(order.notes);
+        const safeSlot = order.dropOffSlot ? `${esc(order.dropOffDate || '')} • ${esc(order.dropOffSlot)}` : '';
 
         tr.innerHTML = `
             <td>
-                <div style="font-weight: 800; font-family: monospace; color: #0284c7;">${order.id}</div>
+                <div style="font-weight: 800; font-family: monospace; color: #0284c7;">${esc(order.id)}</div>
                 <div style="font-size: 0.75rem; color: #94a3b8;">${createdDate}</div>
             </td>
             <td>
-                <div style="font-weight: 700; color: #0f172a;">${order.customerName}</div>
-                <div style="font-size: 0.78rem; color: #64748b;">${order.customerPhone || 'N/A'}</div>
-                ${order.dropOffSlot ? `<div style="font-size: 0.72rem; color: #b45309; font-weight: 700; margin-top: 3px; display: inline-flex; align-items: center; gap: 3px; background: #fef3c7; padding: 2px 6px; border-radius: 4px;">Scheduled: ${order.dropOffDate || ''} • ${order.dropOffSlot}</div>` : ''}
+                <div style="font-weight: 700; color: #0f172a;">${safeName}</div>
+                <div style="font-size: 0.78rem; color: #64748b;">${safePhone}</div>
+                ${safeSlot ? `<div style="font-size: 0.72rem; color: #b45309; font-weight: 700; margin-top: 3px; display: inline-flex; align-items: center; gap: 3px; background: #fef3c7; padding: 2px 6px; border-radius: 4px;">Scheduled: ${safeSlot}</div>` : ''}
             </td>
             <td>
-                <div style="font-weight: 600;">${order.serviceName}</div>
-                <div style="font-size: 0.78rem; color: #64748b;">${order.weight} kg ${order.isDelivery ? '• 🚚 Delivery' : ''}</div>
+                <div style="font-weight: 600;">${safeService}</div>
+                <div style="font-size: 0.78rem; color: #64748b;">${order.weight} kg ${order.isDelivery ? '• Delivery' : ''}</div>
             </td>
             <td>
                 ${order.notes && order.notes !== 'Standard Care & Handling' 
-                    ? `<div style="font-size: 0.78rem; color: #0369a1; background: #f0f9ff; border: 1px solid #bae6fd; padding: 4px 8px; border-radius: 6px; font-weight: 600; line-height: 1.35; max-width: 220px;">
-                        📌 ${order.notes}
+                    ? `<div style="font-size: 0.78rem; color: #0369a1; background: #f0f9ff; border: 1px solid #bae6fd; padding: 4px 8px; border-radius: 6px; font-weight: 600; line-height: 1.35; max-width: 220px; display: inline-flex; align-items: flex-start; gap: 4px;">
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                        <span>${safeNotes}</span>
                        </div>` 
                     : `<span style="font-size: 0.75rem; color: #94a3b8; font-style: italic;">Standard Care</span>`}
             </td>
             <td>${statusHtml}</td>
             <td>
                 ${payHtml}
-                ${order.paymentProofImage || order.paymentRefNumber ? `<button type="button" class="btn btn-outline btn-sm btn-view-proof" data-id="${order.id}" style="padding: 2px 7px; font-size: 0.7rem; margin-top: 3px; display: inline-flex; align-items: center; gap: 3px; border-color: #93c5fd; color: #0284c7; background: #f0f9ff;">🖼️ View Proof</button>` : ''}
-                ${order.paymentStatus === 'unpaid' ? `<button class="btn btn-outline btn-sm btn-mark-paid" data-id="${order.id}" style="padding: 2px 6px; font-size: 0.7rem; margin-top: 4px; display: block;">Mark as Paid</button>` : ''}
-                ${order.paymentStatus === 'pending_verification' ? `<button class="btn btn-primary btn-sm btn-verify-paid" data-id="${order.id}" style="padding: 2px 8px; font-size: 0.7rem; margin-top: 4px; display: block; background: #059669; border: none;">✓ Confirm Payment</button>` : ''}
+                ${order.paymentProofImage || order.paymentRefNumber ? `<button type="button" class="btn btn-outline btn-sm btn-view-proof" data-id="${esc(order.id)}" style="padding: 2px 7px; font-size: 0.7rem; margin-top: 3px; display: inline-flex; align-items: center; gap: 3px; border-color: #93c5fd; color: #0284c7; background: #f0f9ff;"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> View Proof</button>` : ''}
+                ${order.paymentStatus === 'unpaid' ? `<button class="btn btn-outline btn-sm btn-mark-paid" data-id="${esc(order.id)}" style="padding: 2px 6px; font-size: 0.7rem; margin-top: 4px; display: block;">Mark as Paid</button>` : ''}
+                ${order.paymentStatus === 'pending_verification' ? `<button class="btn btn-primary btn-sm btn-verify-paid" data-id="${esc(order.id)}" style="padding: 2px 8px; font-size: 0.7rem; margin-top: 4px; display: block; background: #059669; border: none;">Verify Payment</button>` : ''}
             </td>
             <td>
                 <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
@@ -291,13 +314,42 @@ function renderOrdersTable() {
             </td>
             <td>
                 <div style="display: flex; gap: 0.3rem;">
-                    <button class="btn btn-outline btn-sm btn-view-receipt" data-id="${order.id}" title="Print / View Digital Receipt">🧾 Receipt</button>
-                    <a href="tracker.html?jo=${order.id}" target="_blank" class="btn btn-outline btn-sm" title="View Customer Tracker">📱 Track</a>
+                    <button class="btn btn-outline btn-sm btn-view-receipt" data-id="${esc(order.id)}" title="Print / View Digital Receipt" style="display:inline-flex;align-items:center;gap:4px;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Receipt</button>
+                    <a href="tracker.html?jo=${esc(order.id)}" target="_blank" class="btn btn-outline btn-sm" title="View Customer Tracker" style="display:inline-flex;align-items:center;gap:4px;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> Track</a>
                 </div>
             </td>
         `;
 
         tableBody.appendChild(tr);
+
+        if (cardsContainer) {
+            const card = document.createElement('div');
+            card.className = 'card staff-order-mobile-card';
+            card.innerHTML = `
+                <div class="staff-order-card-top">
+                    <div>
+                        <div style="font-weight: 800; font-family: monospace; color: #0284c7; font-size: 0.98rem;">${esc(order.id)}</div>
+                        <div style="font-weight: 700; color: #0f172a; font-size: 0.95rem;">${safeName}</div>
+                        <div style="font-size: 0.78rem; color: #64748b;">${safePhone}</div>
+                    </div>
+                    <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 0.3rem;">
+                        ${statusHtml}
+                        ${payHtml}
+                    </div>
+                </div>
+                <div class="staff-order-card-meta">
+                    <div><strong>${safeService}</strong> • ${order.weight} kg ${order.isDelivery ? '• Delivery' : ''}</div>
+                    <div style="font-size: 0.76rem; color: #64748b;">${safeSlot ? `Scheduled: ${safeSlot}` : `Logged: ${createdDate}`}</div>
+                </div>
+                <div class="staff-order-card-actions">
+                    ${nextActionHtml}
+                    ${order.paymentStatus === 'pending_verification' ? `<button class="btn btn-primary btn-sm btn-verify-paid" data-id="${esc(order.id)}" style="background:#059669;border:none;">Verify Payment</button>` : ''}
+                    ${order.paymentStatus === 'unpaid' ? `<button class="btn btn-outline btn-sm btn-mark-paid" data-id="${esc(order.id)}">Mark Paid</button>` : ''}
+                    <button class="btn btn-outline btn-sm btn-view-receipt" data-id="${esc(order.id)}">Receipt</button>
+                </div>
+            `;
+            cardsContainer.appendChild(card);
+        }
     });
 
     // Attach event listeners for status updates
@@ -379,7 +431,7 @@ function renderReservationAlerts() {
             <div class="staff-res-alert-header">
                 <div class="staff-res-alert-title">
                     <span class="status-dot-pulse" style="background:#f59e0b;"></span>
-                    <span>📅 Online Drop-off Reservations Awaiting Customer Drop-off (${reserved.length})</span>
+                    <span style="display:inline-flex;align-items:center;gap:5px;"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Online Drop-off Reservations Awaiting Customer Drop-off (${reserved.length})</span>
                 </div>
                 <div style="font-size: 0.8rem; color: #b45309; font-weight: 700;">
                     Click "Receive Laundry" when customer arrives at counter
@@ -397,8 +449,8 @@ function renderReservationAlerts() {
                             <div class="staff-res-meta">Phone: ${o.customerPhone || 'N/A'} • ${o.serviceName} (${o.weight} kg)</div>
                             ${o.notes ? `<div style="font-size: 0.75rem; color: #0369a1; background: #e0f2fe; border: 1px solid #bae6fd; padding: 4px 8px; border-radius: 6px; margin-top: 5px; font-weight: 600;">Care Instructions: ${o.notes}</div>` : ''}
                             <div style="font-size: 0.8rem; font-weight: 700; color: #0284c7; margin-top: 4px; display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
-                                <span>Est: ₱${o.totalAmount.toFixed(2)} (${o.paymentStatus === 'paid' ? 'PAID' : (o.paymentStatus === 'pending_verification' ? '⏳ Verifying ' + (o.paymentMethod || '') : 'Pay at Counter')})</span>
-                                ${o.paymentProofImage || o.paymentRefNumber ? `<button type="button" class="btn btn-outline btn-sm btn-view-proof" data-id="${o.id}" style="padding: 1px 6px; font-size: 0.68rem; border-color: #93c5fd; color: #0284c7; background: white;">🖼️ View Proof</button>` : ''}
+                                <span>Est: ₱${o.totalAmount.toFixed(2)} (${o.paymentStatus === 'paid' ? 'PAID' : (o.paymentStatus === 'pending_verification' ? 'Verifying ' + (o.paymentMethod || '') : 'Pay at Counter')})</span>
+                                ${o.paymentProofImage || o.paymentRefNumber ? `<button type="button" class="btn btn-outline btn-sm btn-view-proof" data-id="${o.id}" style="padding: 1px 6px; font-size: 0.68rem; border-color: #93c5fd; color: #0284c7; background: white; display:inline-flex; align-items:center; gap:3px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> View Proof</button>` : ''}
                             </div>
                         </div>
                         <button type="button" class="btn-res-receive-fast btn-update-status" data-id="${o.id}" data-status="received">
@@ -416,7 +468,7 @@ function renderReservationAlerts() {
             const orderId = this.getAttribute('data-id');
             LaundryStore.updateOrderStatus(orderId, 'received', 'Customer arrived and dropped off laundry at counter.');
             LaundryStore.playAudioChime('tap');
-            if (window.showToast) window.showToast(`✅ ${orderId} received at counter! Moved to active queue.`);
+            if (window.showToast) window.showToast(`${orderId} received at counter! Moved to active queue.`);
             renderOrdersTable();
         });
     });
@@ -425,19 +477,19 @@ function renderReservationAlerts() {
 function getNextActionButtons(order) {
     switch (order.status) {
         case 'reserved':
-            return `<button class="btn btn-warning btn-sm btn-update-status" data-id="${order.id}" data-status="received" title="Confirm Garment Drop-off at Counter"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10H3M21 14H3M5 6h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/></svg> Receive Laundry</button>`;
+            return `<button class="btn btn-warning btn-sm btn-update-status" data-id="${order.id}" data-status="received" title="Confirm Garment Drop-off at Counter"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10H3M21 14H3M5 6h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/></svg> Receive Laundry</button>`;
         case 'received':
-            return `<button class="btn btn-action-wash btn-sm btn-update-status" data-id="${order.id}" data-status="washing" title="Move to Washing Machine">🧼 Start Washing</button>`;
+            return `<button class="btn btn-action-wash btn-sm btn-update-status" data-id="${order.id}" data-status="washing" title="Move to Washing Machine"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v2"/></svg> Start Washing</button>`;
         case 'washing':
-            return `<button class="btn btn-action-dry btn-sm btn-update-status" data-id="${order.id}" data-status="drying" title="Move to Dryer">💨 Move to Dryer</button>`;
+            return `<button class="btn btn-action-dry btn-sm btn-update-status" data-id="${order.id}" data-status="drying" title="Move to Dryer"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg> Move to Dryer</button>`;
         case 'drying':
-            return `<button class="btn btn-action-fold btn-sm btn-update-status" data-id="${order.id}" data-status="folding" title="Start Folding & Packing">🧺 Start Folding</button>`;
+            return `<button class="btn btn-action-fold btn-sm btn-update-status" data-id="${order.id}" data-status="folding" title="Start Folding & Packing"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"/></svg> Start Folding</button>`;
         case 'folding':
-            return `<button class="btn btn-action-ready btn-sm btn-update-status" data-id="${order.id}" data-status="ready" title="Notify Customer Ready!">✨ Ready for Pickup!</button>`;
+            return `<button class="btn btn-action-ready btn-sm btn-update-status" data-id="${order.id}" data-status="ready" title="Notify Customer Ready!"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> Ready for Pickup!</button>`;
         case 'ready':
-            return `<button class="btn btn-action-complete btn-sm btn-update-status" data-id="${order.id}" data-status="completed" title="Customer Claimed">✅ Claim & Complete</button>`;
+            return `<button class="btn btn-action-complete btn-sm btn-update-status" data-id="${order.id}" data-status="completed" title="Customer Claimed"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Claim & Complete</button>`;
         case 'completed':
-            return `<span style="font-size: 0.75rem; color: #10b981; font-weight: 700; display: inline-flex; align-items: center; gap: 3px;">✅ Claimed</span>`;
+            return `<span style="font-size: 0.75rem; color: #10b981; font-weight: 700; display: inline-flex; align-items: center; gap: 3px;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Claimed</span>`;
         default:
             return '';
     }
@@ -551,7 +603,8 @@ function initNewOrderForm() {
 
         const joId = document.getElementById('order-jo-id').value;
         const custName = document.getElementById('order-cust-name').value.trim();
-        const custPhone = document.getElementById('order-cust-phone').value.trim();
+        const rawCustPhone = document.getElementById('order-cust-phone').value.trim();
+        const custPhone = (window.LaundryStore && LaundryStore.normalizePhPhone) ? LaundryStore.normalizePhPhone(rawCustPhone) : rawCustPhone;
         const custAddress = document.getElementById('order-cust-address').value.trim();
         const serviceId = serviceSelect.value;
         const weight = parseFloat(weightInput.value) || 5;
@@ -561,6 +614,11 @@ function initNewOrderForm() {
 
         if (!custName) {
             showToast('Please enter the Customer Name.', 'error');
+            return;
+        }
+        if (rawCustPhone && !custPhone) {
+            showToast('Please enter a valid 11-digit PH mobile number (e.g. 09171234567).', 'error');
+            document.getElementById('order-cust-phone')?.focus();
             return;
         }
 
@@ -872,8 +930,9 @@ function renderNotificationLog() {
         }
 
         const showResend = (smsStatus === 'failed' || smsStatus === 'skipped' || smsStatus === 'sent');
+        const resendLabel = smsStatus === 'failed' ? 'Retry' : 'Resend';
         const resendBtnHtml = showResend
-            ? `<button type="button" class="btn-resend-sms" data-notif-id="${n.id}" style="border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;padding:2px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Resend</button>`
+            ? `<button type="button" class="btn-resend-sms" data-notif-id="${n.id}" style="border:1px solid ${smsStatus === 'failed' ? '#fca5a5' : '#cbd5e1'};background:${smsStatus === 'failed' ? '#fef2f2' : '#f8fafc'};color:${smsStatus === 'failed' ? '#b91c1c' : '#0f172a'};padding:2px 8px;border-radius:6px;font-size:0.68rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> ${resendLabel}</button>`
             : '';
 
         item.innerHTML = `
@@ -906,6 +965,170 @@ function renderNotificationLog() {
             }
             renderNotificationLog();
         });
+    });
+}
+
+function initInquiryLog() {
+    renderInquiryLog();
+    window.addEventListener('freshwave_inquiries_updated', () => renderInquiryLog());
+    const container = document.getElementById('inquiry-logs-list');
+    if (container && !container._boundClick) {
+        container._boundClick = true;
+        container.addEventListener('click', (e) => {
+            const btn = e.target.closest('.btn-resolve-inquiry');
+            if (!btn) return;
+            const id = btn.getAttribute('data-id');
+            if (id && window.LaundryStore && LaundryStore.resolveInquiry) {
+                LaundryStore.resolveInquiry(id);
+                renderInquiryLog();
+                showToast('Inquiry marked as resolved.', 'success');
+            }
+        });
+    }
+}
+
+function renderInquiryLog() {
+    const container = document.getElementById('inquiry-logs-list');
+    const badge = document.getElementById('inquiry-pending-badge');
+    if (!container) return;
+
+    const list = (window.LaundryStore && LaundryStore.getInquiries) ? LaundryStore.getInquiries() : [];
+    const pendingCount = list.filter(i => i.status !== 'resolved').length;
+
+    if (badge) {
+        if (pendingCount > 0) {
+            badge.textContent = `${pendingCount} Pending`;
+            badge.style.background = '#fef2f2';
+            badge.style.color = '#b91c1c';
+            badge.style.border = '1px solid #fecaca';
+        } else {
+            badge.textContent = 'All Clear';
+            badge.style.background = '#f0fdf4';
+            badge.style.color = '#166534';
+            badge.style.border = '1px solid #bbf7d0';
+        }
+    }
+
+    container.innerHTML = '';
+    if (list.length === 0) {
+        container.innerHTML = `<div style="font-size: 0.82rem; color: #94a3b8; text-align: center; padding: 1rem;">No customer inquiries or complaints yet.</div>`;
+        return;
+    }
+
+    list.slice(0, 20).forEach(inq => {
+        const isResolved = inq.status === 'resolved';
+        const isComplaint = /complaint|concern|damage|missing|issue|delay|late/i.test(inq.subject || '');
+        const card = document.createElement('div');
+        card.style.cssText = `padding: 0.8rem 0.95rem; font-size: 0.82rem; background: ${isResolved ? '#f8fafc' : '#fff'}; border-radius: 10px; border: 1px solid ${!isResolved && isComplaint ? '#fecaca' : '#e2e8f0'}; opacity: ${isResolved ? '0.78' : '1'};`;
+
+        const statusBadge = isResolved
+            ? `<span style="display:inline-flex;align-items:center;gap:3px;background:#d1fae5;color:#065f46;padding:2px 7px;border-radius:999px;font-size:0.68rem;font-weight:700;">Resolved</span>`
+            : `<span style="display:inline-flex;align-items:center;gap:3px;background:${isComplaint ? '#fee2e2' : '#fef3c7'};color:${isComplaint ? '#991b1b' : '#92400e'};padding:2px 7px;border-radius:999px;font-size:0.68rem;font-weight:700;">${isComplaint ? 'Complaint / Urgent' : 'Pending'}</span>`;
+
+        const resolveBtn = !isResolved
+            ? `<button type="button" class="btn-resolve-inquiry" data-id="${inq.id}" style="border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;padding:2px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;cursor:pointer;">Mark Resolved</button>`
+            : '';
+
+        const timeLabel = inq.createdAt ? new Date(inq.createdAt).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+
+        card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;margin-bottom:0.25rem;">
+                <span style="font-weight:700;color:#0f172a;">${inq.name || 'Anonymous'}</span>
+                <span style="font-size:0.7rem;color:#94a3b8;">${timeLabel}</span>
+            </div>
+            <div style="font-size:0.73rem;color:#0284c7;font-weight:600;margin-bottom:0.3rem;">${inq.subject || 'General Inquiry'} &bull; ${inq.contact || 'No contact'}</div>
+            <div style="color:#475569;line-height:1.4;margin-bottom:0.5rem;">${inq.message || ''}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+                ${statusBadge}
+                ${resolveBtn}
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+function initDeliveryPanel() {
+    renderDeliveryPanel();
+    const container = document.getElementById('delivery-logs-list');
+    if (container && !container._boundClick) {
+        container._boundClick = true;
+        container.addEventListener('click', (e) => {
+            const btn = e.target.closest('.btn-mark-delivered');
+            if (!btn) return;
+            const orderId = btn.getAttribute('data-id');
+            if (orderId && window.LaundryStore && LaundryStore.markDelivered) {
+                const updated = LaundryStore.markDelivered(orderId);
+                if (updated) {
+                    renderDeliveryPanel();
+                    renderOrdersTable();
+                    LaundryStore.playAudioChime('success');
+                    showToast(`Order ${orderId} marked as delivered & completed!`, 'success');
+                }
+            }
+        });
+    }
+}
+
+function renderDeliveryPanel() {
+    const container = document.getElementById('delivery-logs-list');
+    const badge = document.getElementById('delivery-pending-badge');
+    if (!container) return;
+
+    const list = (window.LaundryStore && LaundryStore.getPendingDeliveries)
+        ? LaundryStore.getPendingDeliveries()
+        : [];
+
+    if (badge) {
+        if (list.length > 0) {
+            badge.textContent = `${list.length} Pending`;
+            badge.style.background = '#e0f2fe';
+            badge.style.color = '#0369a1';
+            badge.style.border = '1px solid #bae6fd';
+        } else {
+            badge.textContent = 'All Clear';
+            badge.style.background = '#f0fdf4';
+            badge.style.color = '#166534';
+            badge.style.border = '1px solid #bbf7d0';
+        }
+    }
+
+    container.innerHTML = '';
+    if (list.length === 0) {
+        container.innerHTML = `<div style="font-size: 0.82rem; color: #94a3b8; text-align: center; padding: 1rem;">No pending doorstep delivery requests.</div>`;
+        return;
+    }
+
+    list.forEach(order => {
+        const card = document.createElement('div');
+        card.style.cssText = 'padding: 0.85rem 1rem; font-size: 0.82rem; background: #fff; border-radius: 10px; border: 1px solid #bae6fd; display: flex; flex-direction: column; gap: 0.4rem;';
+
+        const scheduleText = [order.dropOffDate, order.dropOffSlot].filter(Boolean).join(' • ') || 'No schedule specified';
+        const remarksHtml = order.notes
+            ? `<div style="color:#475569;font-size:0.76rem;background:#f8fafc;padding:0.4rem 0.55rem;border-radius:6px;border-left:3px solid #0891b2;"><strong>Remarks:</strong> ${order.notes}</div>`
+            : '';
+
+        card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;">
+                <span style="font-weight:800;color:#0f172a;font-size:0.88rem;">${order.customerName || 'Customer'}</span>
+                <span style="font-family:monospace;font-weight:700;font-size:0.76rem;background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:6px;">${order.id}</span>
+            </div>
+            <div style="font-size:0.76rem;color:#0284c7;font-weight:600;">
+                📞 ${order.customerPhone || 'No phone'} &bull; Status: <span style="text-transform:uppercase;">${order.status}</span>
+            </div>
+            <div style="color:#334155;font-size:0.78rem;line-height:1.35;">
+                📍 ${order.customerAddress || 'No address provided'}
+            </div>
+            <div style="color:#64748b;font-size:0.74rem;">
+                🕒 ${scheduleText}
+            </div>
+            ${remarksHtml}
+            <div style="display:flex;justify-content:flex-end;margin-top:0.25rem;">
+                <button type="button" class="btn-mark-delivered" data-id="${order.id}" style="border:none;background:#0891b2;color:#fff;padding:0.4rem 0.85rem;border-radius:7px;font-size:0.75rem;font-weight:700;cursor:pointer;">
+                    ✓ Mark Delivered
+                </button>
+            </div>
+        `;
+        container.appendChild(card);
     });
 }
 
@@ -1042,7 +1265,7 @@ function renderStaffConsumables() {
                 <button type="button" class="btn btn-outline btn-sm btn-quick-dispense" data-id="${item.id}" data-amount="${quickAddAmt}" style="padding: 0.3rem 0.65rem; font-size: 0.75rem; flex: 1;">
                     +${quickAddAmt} ${item.unit}
                 </button>
-                <button type="button" class="btn btn-primary btn-sm btn-open-item-refill" data-id="${item.id}" style="padding: 0.3rem 0.65rem; font-size: 0.75rem; flex: 1;">
+                <button type="button" class="btn btn-outline btn-sm btn-open-item-refill" data-id="${item.id}" style="padding: 0.3rem 0.65rem; font-size: 0.75rem; flex: 1;">
                     Refill Tank
                 </button>
             </div>
@@ -1056,10 +1279,10 @@ function renderStaffConsumables() {
     if (pill) {
         if (criticalCount > 0) {
             pill.className = 'supply-status-tag critical';
-            pill.innerText = `⚠️ ${criticalCount} Tanks Critical Refill`;
+            pill.innerText = `${criticalCount} Tanks Critical Refill`;
         } else if (lowCount > 0) {
             pill.className = 'supply-status-tag low';
-            pill.innerText = `⚠️ ${lowCount} Tanks Reorder Soon`;
+            pill.innerText = `${lowCount} Tanks Reorder Soon`;
         } else {
             pill.className = 'supply-status-tag healthy';
             pill.innerText = 'All Station Tanks Sufficient';
@@ -1132,7 +1355,7 @@ function initStaffRefillModal() {
             const inv = LaundryStore.getInventory();
             const itm = inv.find(i => i.id === itemId);
 
-            showToast(`✅ Successfully refilled ${qty} ${itm ? itm.unit : 'units'} of ${itm ? itm.name : 'supply'}!`);
+            showToast(`Successfully refilled ${qty} ${itm ? itm.unit : 'units'} of ${itm ? itm.name : 'supply'}!`);
             modal.classList.remove('active');
             renderStaffConsumables();
         });
