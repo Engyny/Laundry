@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
     <title>Manager & Admin Analytics Module | Aquart Laundry</title>
     <meta name="description" content="Sales and revenue analytics, inventory supply tracker, and customer records CRM for Aquart Laundry.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
     <style id="auth-guard-style">html { display: none !important; }</style>
-    <script src="js/store.js"></script>
+    <script src="js/store.js?v=20261221"></script>
     <script>
         (function() {
             LaundryStore.init();
@@ -18,9 +20,14 @@
             if (activeAdminUser) {
                 const s = document.getElementById('auth-guard-style');
                 if (s) s.remove();
-            } else {
-                window.stop && window.stop();
             }
+            window.addEventListener('pageshow', function () {
+                const u = LaundryStore.getCurrentUser();
+                if (!u || u.role !== 'admin') {
+                    document.documentElement.style.display = 'none';
+                    window.location.replace('login.html?redirect=admin.html&reason=login_required');
+                }
+            });
         })();
     </script>
 </head>
@@ -31,10 +38,7 @@
         <div class="navbar-container">
             <a href="index.html" class="brand-logo">
                 <div class="brand-drop-icon" title="Aquart Laundry Station">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
-                        <path d="M12 12a3 3 0 1 0 3-3"></path>
-                    </svg>
+                    <img src="images/logo.svg" alt="Aquart Laundry Logo">
                 </div>
                 <div class="brand-title-wrap">
                     <div class="brand-title-text">Aquart <span>Laundry</span></div>
@@ -88,14 +92,6 @@
                     <span class="live-sync-dot"></span>
                     <span>Live Sync Active</span>
                 </span>
-                <button type="button" id="btn-admin-clean-slate" class="btn btn-outline btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem; color: #b91c1c; border-color: #fca5a5; background: #fff5f5; font-weight: 700;" title="Clear all orders to 0 for presentation testing">
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                    <span>Reset to 0 (Clean Slate)</span>
-                </button>
-                <button type="button" id="btn-admin-load-demo" class="btn btn-outline btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem; color: #0284c7; border-color: #bae6fd; background: #f0f9ff; font-weight: 700;" title="Restore 10 demo orders">
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-                    <span>Load Demo Data</span>
-                </button>
                 <button type="button" onclick="location.reload()" class="btn btn-outline btn-sm" style="display: inline-flex; align-items: center; gap: 0.4rem;">
                     <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="23 4 23 10 17 10"></polyline>
@@ -106,17 +102,28 @@
             </div>
         </div>
 
+        <!-- Sticky Section Jump Menu -->
+        <nav class="admin-section-nav" aria-label="Admin sections">
+            <a href="#sec-overview" class="admin-nav-chip active">Overview</a>
+            <a href="#sec-sales" class="admin-nav-chip">Sales</a>
+            <a href="#sec-inventory" class="admin-nav-chip">Inventory</a>
+            <a href="#sec-customers" class="admin-nav-chip">Customers</a>
+            <a href="#sec-staff" class="admin-nav-chip">Staff</a>
+            <a href="#sec-reviews" class="admin-nav-chip">Reviews</a>
+            <a href="#sec-settings" class="admin-nav-chip">Settings</a>
+        </nav>
+
         <!-- KPI Metric Cards Grid -->
-        <div class="grid-4" style="margin-bottom: 2rem;">
+        <div id="sec-overview" class="grid-4" style="margin-bottom: 2rem; scroll-margin-top: 120px;">
             
             <!-- Total Revenue -->
-            <div class="card" style="border-left: 4px solid #06b6d4; box-shadow: 0 4px 14px rgba(6, 182, 212, 0.08);">
+            <div class="card" style="border-left: 4px solid #1d4ed8; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                     <div>
-                        <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: #64748b;">Gross Revenue (Sales)</div>
+                        <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: #64748b;">Collected Revenue (Paid)</div>
                         <div id="stat-total-revenue" style="font-size: 1.6rem; font-weight: 800; color: #0f172a; font-family: 'Space Grotesk', sans-serif; margin-top: 0.2rem;">₱0.00</div>
                     </div>
-                    <div style="width: 38px; height: 38px; border-radius: 10px; background: #cffafe; display: flex; align-items: center; justify-content: center; color: #0891b2; box-shadow: 0 2px 8px rgba(6, 182, 212, 0.2);">
+                    <div style="width: 38px; height: 38px; border-radius: 10px; background: #eff6ff; display: flex; align-items: center; justify-content: center; color: #1d4ed8;">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="12" y1="1" x2="12" y2="23"></line>
                             <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
@@ -187,11 +194,11 @@
         </div>
 
         <!-- Section 2: Visual Charts -->
-        <div class="grid-2" style="margin-bottom: 2.5rem;">
+        <div id="sec-sales" class="grid-2" style="margin-bottom: 2.5rem; scroll-margin-top: 120px;">
             
             <!-- Daily Revenue Bar Chart -->
             <div class="card">
-                <div class="card-header">
+                <div class="card-header admin-section-header">
                     <div>
                         <h2 class="card-title" style="display: flex; align-items: center; gap: 0.5rem;">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -203,16 +210,16 @@
                         </h2>
                         <div class="card-subtitle">Daily revenue performance across the station</div>
                     </div>
-                    <span class="role-badge">Revenue</span>
+                    <span class="role-badge" style="flex-shrink: 0;">Revenue</span>
                 </div>
-                <div style="position: relative; width: 100%; height: 230px;">
+                <div style="position: relative; width: 100%; height: 240px;">
                     <canvas id="daily-revenue-chart"></canvas>
                 </div>
             </div>
 
             <!-- Popular Services Breakdown Doughnut Chart -->
             <div class="card">
-                <div class="card-header">
+                <div class="card-header admin-section-header">
                     <div>
                         <h2 class="card-title" style="display: flex; align-items: center; gap: 0.5rem;">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -223,18 +230,19 @@
                         </h2>
                         <div class="card-subtitle">Customer service preference distribution</div>
                     </div>
-                    <span class="role-badge">Services</span>
+                    <span class="role-badge" style="flex-shrink: 0;">Services</span>
                 </div>
-                <div style="position: relative; width: 100%; height: 230px;">
+                <div style="position: relative; width: 100%; height: 200px;">
                     <canvas id="service-breakdown-chart"></canvas>
                 </div>
+                <div id="service-breakdown-legend" class="admin-donut-legend"></div>
             </div>
 
         </div>
 
         <!-- Section 3: Inventory Tracker & Supplies Management -->
-        <section class="card" style="margin-bottom: 2.5rem;">
-            <div class="card-header">
+        <section id="sec-inventory" class="card" style="margin-bottom: 2.5rem; scroll-margin-top: 120px;">
+            <div class="card-header admin-section-header">
                 <div>
                     <h2 class="card-title" style="display: flex; align-items: center; gap: 0.5rem;">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -247,8 +255,9 @@
                     </h2>
                     <div class="card-subtitle">Track liquid detergents, fabric softeners, bleach, packaging, and dryer sheets</div>
                 </div>
-                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <div class="admin-header-actions">
                     <span id="stat-low-stock-count" class="badge-unpaid">0 items low</span>
+                    <button type="button" id="btn-open-add-inv" class="btn btn-primary btn-sm" style="font-weight: 700; white-space: nowrap;">+ Add Item</button>
                 </div>
             </div>
 
@@ -271,8 +280,8 @@
         </section>
 
         <!-- Section 4: Customer CRM Records -->
-        <section class="card">
-            <div class="card-header">
+        <section id="sec-customers" class="card" style="scroll-margin-top: 120px;">
+            <div class="card-header admin-section-header">
                 <div>
                     <h2 class="card-title" style="display: flex; align-items: center; gap: 0.5rem;">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -288,7 +297,17 @@
                 <span class="role-badge">CRM</span>
             </div>
 
-            <div class="table-responsive">
+            <div class="admin-toolbar-row">
+                <input type="text" id="admin-cust-search" class="form-control" placeholder="Search customer name, phone, or ID..." aria-label="Search customers" style="flex: 1; min-width: 180px;">
+                <select id="admin-cust-sort" class="form-control" aria-label="Sort customers" style="width: auto; min-width: 160px;">
+                    <option value="recent">Sort: Default</option>
+                    <option value="name">Sort: Name (A–Z)</option>
+                    <option value="spent">Sort: Highest Spent</option>
+                    <option value="orders">Sort: Most Orders</option>
+                </select>
+            </div>
+
+            <div class="table-responsive admin-desktop-table">
                 <table class="custom-table">
                     <thead>
                         <tr>
@@ -304,11 +323,12 @@
                     </tbody>
                 </table>
             </div>
+            <div id="admin-customers-cards" class="admin-mobile-cards"></div>
         </section>
 
         <!-- Section 5: Employee & Staff Accounts (RBAC) -->
-        <section class="card" style="margin-top: 2.5rem;">
-            <div class="card-header">
+        <section id="sec-staff" class="card" style="margin-top: 2.5rem; scroll-margin-top: 120px;">
+            <div class="card-header admin-section-header">
                 <div>
                     <h2 class="card-title" style="display: flex; align-items: center; gap: 0.5rem;">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -321,13 +341,13 @@
                     </h2>
                     <div class="card-subtitle">Admin-controlled internal employee accounts, role provisioning (Admin vs Cashier), and credentials management</div>
                 </div>
-                <button type="button" class="btn btn-primary btn-sm" id="btn-open-add-employee" style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-open-add-employee" style="display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; flex-shrink: 0;">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
                     <span>+ Add New Employee</span>
                 </button>
             </div>
 
-            <div class="table-responsive">
+            <div class="table-responsive admin-desktop-table">
                 <table class="custom-table">
                     <thead>
                         <tr>
@@ -344,11 +364,12 @@
                     </tbody>
                 </table>
             </div>
+            <div id="admin-employees-cards" class="admin-mobile-cards"></div>
         </section>
 
         <!-- Section 6: Customer Feedbacks & Service Ratings (Admin-Only SQA / CRM) -->
-        <section class="card" style="margin-top: 2.5rem; margin-bottom: 2.5rem;">
-            <div class="card-header">
+        <section id="sec-reviews" class="card" style="margin-top: 2.5rem; margin-bottom: 2.5rem; scroll-margin-top: 120px;">
+            <div class="card-header admin-section-header">
                 <div>
                     <h2 class="card-title" style="display: flex; align-items: center; gap: 0.5rem;">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="#f59e0b" stroke="#d97706" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
@@ -387,7 +408,7 @@
                 </div>
             </div>
 
-            <div class="table-responsive">
+            <div class="table-responsive admin-desktop-table">
                 <table class="custom-table">
                     <thead>
                         <tr>
@@ -404,7 +425,95 @@
                     </tbody>
                 </table>
             </div>
+            <div id="admin-feedbacks-cards" class="admin-mobile-cards"></div>
         </section>
+
+        <!-- Section 7: Station Settings & Service Pricing -->
+        <section id="sec-settings" class="card" style="margin-top: 2.5rem; scroll-margin-top: 120px;">
+            <div class="card-header admin-section-header">
+                <div>
+                    <h2 class="card-title">Station Settings &amp; Service Pricing</h2>
+                    <div class="card-subtitle">Update your station address, hotline phone number, and laundry rates</div>
+                </div>
+                <span class="role-badge">Settings</span>
+            </div>
+            <form id="station-settings-form" style="padding-top: 0.5rem;">
+                <fieldset class="settings-group">
+                    <legend class="settings-group-title">Station Info</legend>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="set-station-address">Station Address:</label>
+                            <textarea id="set-station-address" class="form-control" rows="2" required></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="set-station-phone">Station Hotline / Phone:</label>
+                            <input type="text" id="set-station-phone" class="form-control" required>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="settings-group">
+                    <legend class="settings-group-title">Service Prices</legend>
+                    <div style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); display: grid; gap: 0.85rem;">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" for="set-price-wdf">Wash-Dry-Fold:</label>
+                            <div class="input-unit-wrap"><span class="input-unit-prefix">₱</span><input type="number" id="set-price-wdf" class="form-control" min="1" step="1" required><span class="input-unit-suffix">/kg</span></div>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" for="set-price-wdp">Wash-Dry-Press:</label>
+                            <div class="input-unit-wrap"><span class="input-unit-prefix">₱</span><input type="number" id="set-price-wdp" class="form-control" min="1" step="1" required><span class="input-unit-suffix">/kg</span></div>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" for="set-price-dc">Dry Cleaning:</label>
+                            <div class="input-unit-wrap"><span class="input-unit-prefix">₱</span><input type="number" id="set-price-dc" class="form-control" min="1" step="1" required><span class="input-unit-suffix">/piece or load</span></div>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" for="set-price-hc">Comforter/Blanket:</label>
+                            <div class="input-unit-wrap"><span class="input-unit-prefix">₱</span><input type="number" id="set-price-hc" class="form-control" min="1" step="1" required><span class="input-unit-suffix">/kg</span></div>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="settings-group">
+                    <legend class="settings-group-title">Add-ons</legend>
+                    <div style="grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); display: grid; gap: 0.85rem;">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" for="set-addon-fabcon">Downy Fabcon:</label>
+                            <div class="input-unit-wrap"><span class="input-unit-prefix">+₱</span><input type="number" id="set-addon-fabcon" class="form-control" min="0" step="1" required></div>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" for="set-addon-bleach">Oxygen Bleach:</label>
+                            <div class="input-unit-wrap"><span class="input-unit-prefix">+₱</span><input type="number" id="set-addon-bleach" class="form-control" min="0" step="1" required></div>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" for="set-addon-rush">Express Rush:</label>
+                            <div class="input-unit-wrap"><span class="input-unit-prefix">+₱</span><input type="number" id="set-addon-rush" class="form-control" min="0" step="1" required></div>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" for="set-addon-ecobag">Eco Bag:</label>
+                            <div class="input-unit-wrap"><span class="input-unit-prefix">+₱</span><input type="number" id="set-addon-ecobag" class="form-control" min="0" step="1" required></div>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="settings-group">
+                    <legend class="settings-group-title">Delivery</legend>
+                    <div style="max-width: 240px;">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" for="set-addon-delivery">Doorstep Delivery Fee:</label>
+                            <div class="input-unit-wrap"><span class="input-unit-prefix">+₱</span><input type="number" id="set-addon-delivery" class="form-control" min="0" step="1" required></div>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <div class="settings-sticky-bar">
+                    <button type="submit" class="btn btn-primary" style="font-weight: 700;">Save Station Settings &amp; Prices</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Back to Top Floating Button -->
+        <button type="button" id="btn-back-to-top" class="back-to-top-btn" aria-label="Back to top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</button>
 
     </main>
 
@@ -445,8 +554,8 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="emp-password">Initial Password *</label>
-                        <input type="text" id="emp-password" class="form-control" placeholder="e.g. Pass1234" required minlength="6">
+                        <label class="form-label" for="emp-password">Initial Password (min. 8 chars) *</label>
+                        <input type="text" id="emp-password" class="form-control" placeholder="e.g. Pass1234" required minlength="8">
                     </div>
 
                     <div class="form-group">
@@ -510,7 +619,49 @@
         </div>
     </div>
 
+    <!-- Modal: Add Inventory Item -->
+    <div id="add-inv-modal" class="modal-overlay">
+        <div class="modal-dialog" style="max-width: 460px;">
+            <div class="modal-header">
+                <h3 style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin: 0;">Add New Inventory Item</h3>
+                <button type="button" id="btn-close-add-inv" class="modal-close-btn">&times;</button>
+            </div>
+            <form id="add-inv-form">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="form-label" for="new-inv-name">Item Name: *</label>
+                        <input type="text" id="new-inv-name" class="form-control" placeholder="e.g. Stain Remover Spray" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="new-inv-category">Category:</label>
+                            <input type="text" id="new-inv-category" class="form-control" value="Detergents" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="new-inv-unit">Unit:</label>
+                            <input type="text" id="new-inv-unit" class="form-control" value="Liters" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="new-inv-stock">Initial Stock: *</label>
+                            <input type="number" id="new-inv-stock" class="form-control" value="10" min="0" step="0.5" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="new-inv-min">Min Alert Level: *</label>
+                            <input type="number" id="new-inv-min" class="form-control" value="5" min="1" step="0.5" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="document.getElementById('add-inv-modal').classList.remove('active')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Scripts -->
-    <script src="js/admin.js"></script>
+    <script src="js/admin.js?v=20261221"></script>
 </body>
 </html>
