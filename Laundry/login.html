@@ -401,24 +401,6 @@
                             <strong>Staff Provisioning Policy:</strong> Employee accounts and role permissions are managed internally by Station Supervisors via the Admin Suite. Contact management for credential setup.
                         </div>
                     </div>
-
-                    <!-- One-Click Demo Credentials Quick Fill -->
-                    <div class="demo-credentials-box">
-                        <div class="demo-cred-header">
-                            <span>Quick Demo Accounts:</span>
-                            <span style="color: #0284c7; font-weight: 700;">1-Click Fill</span>
-                        </div>
-                        <div class="demo-buttons-grid">
-                            <button type="button" class="btn-quick-fill" onclick="fillCredentials('admin', 'admin123')">
-                                <div>Admin (Supervisor)</div>
-                                <span>admin / admin123</span>
-                            </button>
-                            <button type="button" class="btn-quick-fill" onclick="fillCredentials('staff', 'staff123')">
-                                <div>Staff (Cashier)</div>
-                                <span>staff / staff123</span>
-                            </button>
-                        </div>
-                    </div>
                 </div>
 
                 <div class="auth-footer-nav">
@@ -436,7 +418,7 @@
     </main>
 
     <!-- Core Store Logic -->
-    <script src="js/store.js"></script>
+    <script src="js/store.js?v=20261221"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             LaundryStore.init();
