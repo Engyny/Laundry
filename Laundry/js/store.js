@@ -13,7 +13,9 @@ var STORAGE_KEYS = window.FreshWaveStorageKeys = window.FreshWaveStorageKeys || 
     SETTINGS: 'freshwave_settings',
     USERS: 'freshwave_users',
     CURRENT_USER: 'freshwave_current_user',
-    FEEDBACKS: 'freshwave_feedbacks'
+    FEEDBACKS: 'freshwave_feedbacks',
+    CUSTOMER_ACCOUNTS: 'aquart_customer_accounts',
+    CURRENT_CUSTOMER: 'aquart_current_customer'
 };
 
 /**
@@ -102,18 +104,45 @@ var AquartRealtimeBus = window.AquartRealtimeBus = window.AquartRealtimeBus || {
  * tablets, and PC/laptop staff portals worldwide.
  */
 var AquartCloudSync = window.AquartCloudSync = window.AquartCloudSync || {
-    url: 'https://pfkmqrwpdkxgwdnwfrgk.supabase.co/rest/v1',
-    functionsUrl: 'https://pfkmqrwpdkxgwdnwfrgk.supabase.co/functions/v1',
-    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBma21xcndwZGt4Z3dkbndmcmdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYwODkwMjUsImV4cCI6MjA5MTY2NTAyNX0.e2mpHp47t1DRV0CIxxWbh_v2Ty-JbdMmD8ZPFLBhyoE',
+    url: 'https://rmvttshonhvondygdhsy.supabase.co/rest/v1',
+    functionsUrl: 'https://rmvttshonhvondygdhsy.supabase.co/functions/v1',
+    anonKey: 'sb_publishable_Ojlcf5XeHIp2DfHKE2my9w_myJqdxWG',
     isSyncing: false,
+    syncStatus: 'ok',
+    lastError: null,
+
+    setSyncStatus: function (status, errorMsg) {
+        this.syncStatus = status;
+        this.lastError = errorMsg || null;
+        if (typeof document === 'undefined') return;
+        const pills = document.querySelectorAll('.live-sync-pill');
+        pills.forEach(pill => {
+            const labelEl = pill.querySelector('span:last-child');
+            if (status === 'error') {
+                pill.classList.add('sync-error');
+                pill.title = 'Cloud Sync Error: ' + (errorMsg || 'Unable to reach Supabase');
+                if (labelEl) labelEl.textContent = 'Cloud Sync Error';
+            } else {
+                pill.classList.remove('sync-error');
+                pill.title = 'Cloud & Multi-Tab Sync Active';
+                if (labelEl) labelEl.textContent = 'Live Sync Active';
+            }
+        });
+    },
+
+    authHeaders: function (extra) {
+        const h = { 'apikey': this.anonKey };
+        if (!String(this.anonKey || '').startsWith('sb_publishable_')) {
+            h['Authorization'] = 'Bearer ' + this.anonKey;
+        }
+        return Object.assign(h, extra || {});
+    },
 
     headers: function () {
-        return {
-            'apikey': this.anonKey,
-            'Authorization': 'Bearer ' + this.anonKey,
+        return this.authHeaders({
             'Content-Type': 'application/json',
             'Prefer': 'resolution=merge-duplicates'
-        };
+        });
     },
 
     mapToDbOrder: function (o) {
@@ -178,13 +207,21 @@ var AquartCloudSync = window.AquartCloudSync = window.AquartCloudSync || {
         if (!order || !order.id) return;
         try {
             const dbPayload = this.mapToDbOrder(order);
-            await fetch(`${this.url}/laundry_orders`, {
+            const res = await fetch(`${this.url}/laundry_orders`, {
                 method: 'POST',
                 headers: this.headers(),
                 body: JSON.stringify(dbPayload)
             });
+            if (!res.ok) {
+                const errText = await res.text();
+                console.warn('[AquartCloudSync] Push order HTTP', res.status, errText);
+                this.setSyncStatus('error', `HTTP ${res.status}: ${errText}`);
+                return;
+            }
+            this.setSyncStatus('ok');
         } catch (e) {
             console.warn('[AquartCloudSync] Push order failed, fallback to local:', e);
+            this.setSyncStatus('error', e.message || 'Network error');
         }
     },
 
@@ -193,12 +230,15 @@ var AquartCloudSync = window.AquartCloudSync = window.AquartCloudSync || {
         this.isSyncing = true;
         try {
             const res = await fetch(`${this.url}/laundry_orders?select=*&order=created_at.desc`, {
-                headers: {
-                    'apikey': this.anonKey,
-                    'Authorization': 'Bearer ' + this.anonKey
-                }
+                headers: this.authHeaders()
             });
-            if (!res.ok) throw new Error('Cloud fetch failed');
+            if (!res.ok) {
+                const errText = await res.text();
+                console.warn('[AquartCloudSync] Pull orders HTTP', res.status, errText);
+                this.setSyncStatus('error', `HTTP ${res.status}: ${errText}`);
+                return;
+            }
+            this.setSyncStatus('ok');
             const data = await res.json();
             if (Array.isArray(data)) {
                 let localOrders = [];
@@ -308,7 +348,7 @@ var AquartCloudSync = window.AquartCloudSync = window.AquartCloudSync || {
     pullNotifications: async function () {
         try {
             const res = await fetch(`${this.url}/laundry_notifications?select=*&order=created_at.desc&limit=50`, {
-                headers: { 'apikey': this.anonKey, 'Authorization': 'Bearer ' + this.anonKey }
+                headers: this.authHeaders()
             });
             if (!res.ok) return;
             const data = await res.json();
@@ -355,11 +395,9 @@ var AquartCloudSync = window.AquartCloudSync = window.AquartCloudSync || {
         try {
             const res = await fetch(`${this.functionsUrl}/send-sms`, {
                 method: 'POST',
-                headers: {
-                    'apikey': this.anonKey,
-                    'Authorization': 'Bearer ' + this.anonKey,
+                headers: this.authHeaders({
                     'Content-Type': 'application/json'
-                },
+                }),
                 body: JSON.stringify({
                     notificationId: notifItem.id,
                     orderId: notifItem.orderId,
@@ -375,7 +413,9 @@ var AquartCloudSync = window.AquartCloudSync = window.AquartCloudSync || {
             this._updateLocalNotifStatus(notifItem.id, smsStatus, data.error || null, data.sentAt || null);
             return { ok: Boolean(data.ok && res.ok), smsStatus, error: data.error || null };
         } catch (err) {
-            const errMsg = 'Network error calling SMS gateway.';
+            const detail = (err && err.message) ? ` (${err.message})` : '';
+            const errMsg = `Network error calling SMS gateway${detail}.`;
+            console.error('[AquartCloudSync] sendSmsViaEdge error:', err);
             this._updateLocalNotifStatus(notifItem.id, 'failed', errMsg, null);
             return { ok: false, smsStatus: 'failed', error: errMsg };
         }
@@ -418,7 +458,7 @@ var AquartCloudSync = window.AquartCloudSync = window.AquartCloudSync || {
     pullInventory: async function () {
         try {
             const res = await fetch(`${this.url}/laundry_inventory?select=*`, {
-                headers: { 'apikey': this.anonKey, 'Authorization': 'Bearer ' + this.anonKey }
+                headers: this.authHeaders()
             });
             if (!res.ok) return;
             const data = await res.json();
@@ -459,7 +499,7 @@ var AquartCloudSync = window.AquartCloudSync = window.AquartCloudSync || {
     pullCustomers: async function () {
         try {
             const res = await fetch(`${this.url}/laundry_customers?select=*`, {
-                headers: { 'apikey': this.anonKey, 'Authorization': 'Bearer ' + this.anonKey }
+                headers: this.authHeaders()
             });
             if (!res.ok) return;
             const data = await res.json();
@@ -479,7 +519,7 @@ var AquartCloudSync = window.AquartCloudSync = window.AquartCloudSync || {
     pullFeedbacks: async function () {
         try {
             const res = await fetch(`${this.url}/laundry_feedbacks?select=*&order=created_at.desc`, {
-                headers: { 'apikey': this.anonKey, 'Authorization': 'Bearer ' + this.anonKey }
+                headers: this.authHeaders()
             });
             if (!res.ok) return;
             const data = await res.json();
@@ -497,17 +537,139 @@ var AquartCloudSync = window.AquartCloudSync = window.AquartCloudSync || {
         } catch (e) {}
     },
 
+    pullInquiries: async function () {
+        try {
+            const res = await fetch(`${this.url}/laundry_inquiries?select=*&order=created_at.desc&limit=50`, {
+                headers: this.authHeaders()
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (!Array.isArray(data)) return;
+
+            let localList = [];
+            try { localList = JSON.parse(localStorage.getItem('aquart_inquiries')) || []; } catch (e) { localList = []; }
+            let resolvedIds = [];
+            try { resolvedIds = JSON.parse(localStorage.getItem('aquart_inquiries_resolved')) || []; } catch (e) { resolvedIds = []; }
+
+            const merged = data.map(d => {
+                const existing = localList.find(x => x.id === d.id);
+                const isResolved = resolvedIds.includes(d.id) || (existing && existing.status === 'resolved');
+                return {
+                    id: d.id,
+                    name: d.name || 'Anonymous Customer',
+                    contact: d.contact || 'N/A',
+                    subject: d.subject || 'General Inquiry',
+                    message: d.message || '',
+                    isAnonymous: Boolean(d.is_anonymous),
+                    createdAt: d.created_at,
+                    status: isResolved ? 'resolved' : 'pending'
+                };
+            });
+
+            // Keep any unsynced local inquiries not yet in cloud
+            localList.forEach(li => {
+                if (!merged.some(m => m.id === li.id)) {
+                    merged.push(li);
+                }
+            });
+
+            merged.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            localStorage.setItem('aquart_inquiries', JSON.stringify(merged));
+            window.dispatchEvent(new CustomEvent('freshwave_inquiries_updated', { detail: { inquiries: merged } }));
+        } catch (e) {}
+    },
+
+    pullCustomerAccounts: async function () {
+        try {
+            const res = await fetch(`${this.url}/laundry_customer_accounts?select=*&order=created_at.desc&limit=500`, {
+                headers: this.authHeaders()
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (!Array.isArray(data)) return;
+            const mapped = data.map(d => ({
+                id: d.id,
+                fullName: d.full_name,
+                phone: d.phone,
+                address: d.address || '',
+                password: d.password,
+                createdAt: d.created_at
+            }));
+            // Merge cloud accounts with any unsynced local accounts & auto-push missing ones
+            let localAccounts = [];
+            try { localAccounts = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOMER_ACCOUNTS)) || []; } catch (e) {}
+            const merged = [...mapped];
+            localAccounts.forEach(la => {
+                if (!merged.some(m => m.phone === la.phone)) {
+                    merged.push(la);
+                    this.pushCustomerAccount(la);
+                }
+            });
+            localStorage.setItem(STORAGE_KEYS.CUSTOMER_ACCOUNTS, JSON.stringify(merged));
+        } catch (e) {}
+    },
+
+    fetchCustomerAccountByPhone: async function (normPhone) {
+        if (!normPhone) return null;
+        try {
+            const res = await fetch(`${this.url}/laundry_customer_accounts?phone=eq.${encodeURIComponent(normPhone)}&limit=1`, {
+                headers: this.authHeaders()
+            });
+            if (!res.ok) return null;
+            const data = await res.json();
+            if (!Array.isArray(data) || data.length === 0) return null;
+            const d = data[0];
+            return {
+                id: d.id,
+                fullName: d.full_name,
+                phone: d.phone,
+                address: d.address || '',
+                password: d.password,
+                createdAt: d.created_at
+            };
+        } catch (e) {
+            return null;
+        }
+    },
+
+    pushCustomerAccount: async function (acct) {
+        if (!acct) return;
+        try {
+            const res = await fetch(`${this.url}/laundry_customer_accounts`, {
+                method: 'POST',
+                headers: this.headers(),
+                body: JSON.stringify({
+                    id: acct.id,
+                    full_name: acct.fullName,
+                    phone: acct.phone,
+                    address: acct.address || '',
+                    password: acct.password,
+                    created_at: acct.createdAt || new Date().toISOString(),
+                    updated_at: new Date().toISOString()
+                })
+            });
+            if (!res.ok) {
+                console.warn('[AquartCloudSync] pushCustomerAccount HTTP', res.status);
+            }
+        } catch (e) {
+            console.warn('[AquartCloudSync] pushCustomerAccount error:', e);
+        }
+    },
+
     startAutoSync: function () {
         if (this._intervalStarted) return;
         this._intervalStarted = true;
         this.pullOrders();
         this.pullNotifications();
+        this.pullInquiries();
         this.pullInventory();
         this.pullCustomers();
         this.pullFeedbacks();
+        this.pullCustomerAccounts();
         setInterval(() => {
             this.pullOrders();
             this.pullNotifications();
+            this.pullInquiries();
         }, 5000);
         setInterval(() => {
             this.pullInventory();
@@ -518,6 +680,7 @@ var AquartCloudSync = window.AquartCloudSync = window.AquartCloudSync || {
             window.addEventListener('focus', () => {
                 this.pullOrders();
                 this.pullNotifications();
+                this.pullInquiries();
             });
         }
     }
@@ -618,12 +781,7 @@ const INITIAL_INVENTORY = [
     { id: 'inv-6', name: 'Hanger Plastic Heavy Duty', category: 'Packaging', stock: 150, unit: 'Pieces', minStock: 50, minAlert: 50, cost: 8 }
 ];
 
-const INITIAL_CUSTOMERS = [
-    { id: 'CUST-001', name: 'Maria Santos', phone: '0917-892-3412', address: 'Banilad, Cebu City', ordersCount: 7, totalSpent: 2150 },
-    { id: 'CUST-002', name: 'Engr. Junrey Fernandez', phone: '0922-451-9981', address: 'Mandaue City, Tipolo', ordersCount: 12, totalSpent: 4320 },
-    { id: 'CUST-003', name: 'Krizza Mae Alcantara', phone: '0933-718-2234', address: 'Lahug, Cebu City (Near IT Park)', ordersCount: 5, totalSpent: 1480 },
-    { id: 'CUST-004', name: 'Dante Villamor', phone: '0908-332-1109', address: 'Talisay City, Poblacion', ordersCount: 3, totalSpent: 890 }
-];
+const INITIAL_CUSTOMERS = [];
 
 const INITIAL_ORDERS = [
     {
@@ -700,7 +858,7 @@ const INITIAL_ORDERS = [
         ]
     },
     {
-        id: 'JO-2026-104',
+        id: 'JO-2026-1084',
         customerName: 'Elena Rostova',
         customerPhone: '0917-892-3412',
         customerAddress: 'Villa San Pedro, Block 7',
@@ -874,6 +1032,7 @@ const LaundryStore = {
         if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
             localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(DEFAULT_USERS));
         }
+        this.applyStationSettingsToServices();
 
         // Start global multi-device cloud synchronization
         try {
@@ -898,7 +1057,7 @@ const LaundryStore = {
         localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify([]));
         localStorage.setItem(STORAGE_KEYS.PICKUP_REQUESTS, JSON.stringify([]));
         localStorage.setItem(STORAGE_KEYS.FEEDBACKS, JSON.stringify([]));
-        localStorage.setItem('freshwave_inquiries', JSON.stringify([]));
+        localStorage.setItem('aquart_inquiries', JSON.stringify([]));
 
         // Restore healthy full station inventory tanks
         const fullInventory = INITIAL_INVENTORY.map(item => ({
@@ -924,55 +1083,8 @@ const LaundryStore = {
     },
 
     loadDemoData: function () {
-        localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(INITIAL_ORDERS));
-        localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(INITIAL_CUSTOMERS));
-        localStorage.setItem(STORAGE_KEYS.INVENTORY, JSON.stringify(INITIAL_INVENTORY));
-        localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify([
-            {
-                id: 'notif-1',
-                orderId: 'JO-2026-1081',
-                customerPhone: '0917-892-3412',
-                customerName: 'Maria Santos',
-                status: 'ready',
-                message: 'Good day Maria! Your laundry (JO-2026-1081) is READY FOR PICKUP at Aquart Laundry Station! Total: ₱247.50 (PAID). Thank you!',
-                timestamp: new Date(Date.now() - 0.5 * 3600 * 1000).toISOString(),
-                type: 'sms'
-            }
-        ]));
-        localStorage.setItem(STORAGE_KEYS.FEEDBACKS, JSON.stringify([
-            {
-                id: 'FB-1001',
-                orderId: 'JO-2026-1081',
-                customerName: 'Maria Santos',
-                customerPhone: '0917-892-3412',
-                serviceName: 'Wash - Dry - Fold',
-                rating: 5,
-                comment: 'Super bango sa clothes and neatly folded! Very fast turnaround time!',
-                submittedAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString()
-            },
-            {
-                id: 'FB-1002',
-                orderId: 'JO-2026-1083',
-                customerName: 'John Michael Lim',
-                customerPhone: '0922-345-6789',
-                serviceName: 'Wash - Dry - Press',
-                rating: 5,
-                comment: 'Steam ironing was crisp. Great quality and friendly cashier staff.',
-                submittedAt: new Date(Date.now() - 5 * 3600 * 1000).toISOString()
-            }
-        ]));
-
-        localStorage.setItem('freshwave_orders_sync', Date.now().toString());
-        localStorage.setItem('freshwave_inventory_sync', Date.now().toString());
-
-        try {
-            AquartRealtimeBus.emit('SYSTEM_RESET', { mode: 'demo_data' });
-            window.dispatchEvent(new CustomEvent('freshwave_order_updated', { detail: { orders: INITIAL_ORDERS } }));
-            window.dispatchEvent(new CustomEvent('freshwave_inventory_updated', { detail: { inventory: INITIAL_INVENTORY } }));
-            window.dispatchEvent(new CustomEvent('freshwave_reset', { detail: { mode: 'demo_data' } }));
-        } catch (e) {}
-
-        return true;
+        // Demo data seeding disabled for production
+        return false;
     },
 
     getOrderById: function (jobOrderId) {
@@ -1211,7 +1323,8 @@ const LaundryStore = {
             }
         });
 
-        const deliveryFee = isDelivery ? 50 : 0;
+        const deliveryFeeRate = Number((this.getStationSettings().addons || {}).delivery) || 50;
+        const deliveryFee = isDelivery ? deliveryFeeRate : 0;
         const grandTotal = subtotal + addOnTotal + deliveryFee;
 
         return {
@@ -1272,20 +1385,25 @@ const LaundryStore = {
 
     recordCustomerTransaction: function (order) {
         const customers = this.getCustomers();
-        let cust = customers.find(c => c.name.toLowerCase() === order.customerName.toLowerCase() || c.phone === order.customerPhone);
+        const normOrderPhone = this.normalizePhPhone ? this.normalizePhPhone(order.customerPhone) : (order.customerPhone || '').trim();
+        let cust = customers.find(c => {
+            const normCustPhone = this.normalizePhPhone ? this.normalizePhPhone(c.phone) : (c.phone || '').trim();
+            return (normOrderPhone && normCustPhone && normCustPhone === normOrderPhone) ||
+                (c.name || '').toLowerCase() === (order.customerName || '').toLowerCase();
+        });
         if (!cust) {
             cust = {
                 id: `CUST-${String(customers.length + 1).padStart(3, '0')}`,
                 name: order.customerName,
-                phone: order.customerPhone,
+                phone: normOrderPhone || order.customerPhone,
                 address: order.customerAddress || 'N/A',
                 ordersCount: 1,
-                totalSpent: order.totalAmount
+                totalSpent: Number(order.totalAmount) || 0
             };
             customers.push(cust);
         } else {
             cust.ordersCount = (cust.ordersCount || 0) + 1;
-            cust.totalSpent = (cust.totalSpent || 0) + order.totalAmount;
+            cust.totalSpent = (cust.totalSpent || 0) + (Number(order.totalAmount) || 0);
             if (order.customerAddress && (!cust.address || cust.address === 'N/A')) {
                 cust.address = order.customerAddress;
             }
@@ -1352,6 +1470,9 @@ const LaundryStore = {
         if (!username || !password || !fullName || !role) {
             return { success: false, message: 'Please complete all required fields.' };
         }
+        if (String(password).length < 8) {
+            return { success: false, message: 'Employee password must be at least 8 characters.' };
+        }
 
         const targetRole = role.toLowerCase() === 'admin' ? 'admin' : 'staff';
         const expectedCode = targetRole === 'admin' ? STATION_PASSCODES.admin : STATION_PASSCODES.staff;
@@ -1375,7 +1496,7 @@ const LaundryStore = {
             password: password,
             fullName: fullName.trim(),
             role: targetRole,
-            email: email ? email.trim() : `${username.trim().toLowerCase()}@freshwave.ph`,
+            email: email ? email.trim() : `${username.trim().toLowerCase()}@aquartlaundry.ph`,
             createdAt: new Date().toISOString()
         };
 
@@ -1392,6 +1513,9 @@ const LaundryStore = {
         const { username, password, fullName, role, email } = userData;
         if (!username || !password || !fullName || !role) {
             return { success: false, message: 'Please complete all required fields.' };
+        }
+        if (String(password).length < 8) {
+            return { success: false, message: 'Employee password must be at least 8 characters.' };
         }
 
         const targetRole = role.toLowerCase() === 'admin' ? 'admin' : 'staff';
@@ -1454,7 +1578,7 @@ const LaundryStore = {
             window.dispatchEvent(new CustomEvent('freshwave_auth_changed', { detail: { user: null } }));
         } catch (e) {}
         if (redirectTo) {
-            window.location.href = redirectTo;
+            window.location.replace(redirectTo);
         }
     },
 
@@ -1475,6 +1599,260 @@ const LaundryStore = {
         return user;
     },
 
+    // Customer Registration & Sign-In
+    getCustomerAccounts: function () {
+        try {
+            return JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOMER_ACCOUNTS)) || [];
+        } catch (e) {
+            return [];
+        }
+    },
+
+    getCurrentCustomer: function () {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEYS.CURRENT_CUSTOMER);
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+            return null;
+        }
+    },
+
+    hashPassword: async function (plain) {
+        const str = String(plain || '');
+        try {
+            if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+                const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode('aquart_salt_' + str));
+                return 'sha256:' + Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+            }
+        } catch (e) {}
+        return str;
+    },
+
+    maskCustomerName: function (name) {
+        const clean = String(name || 'Customer').trim();
+        return clean.split(/\s+/).map(part => {
+            if (part.length <= 2) return part[0] + '*';
+            return part[0] + '*'.repeat(Math.min(4, part.length - 2)) + part[part.length - 1];
+        }).join(' ');
+    },
+
+    registerCustomer: async function ({ fullName, phone, address, password }) {
+        const cleanName = (fullName || '').trim();
+        const normPhone = this.normalizePhPhone ? this.normalizePhPhone(phone) : (phone || '').trim();
+        const cleanAddr = (address || '').trim();
+
+        if (!cleanName || !normPhone || !password) {
+            return { success: false, message: 'Please enter your Full Name, valid 11-digit PH Mobile Number, and Password.' };
+        }
+        if (password.length < 8) {
+            return { success: false, message: 'Password must be at least 8 characters.' };
+        }
+
+        if (typeof AquartCloudSync !== 'undefined' && AquartCloudSync.pullCustomerAccounts) {
+            try {
+                await Promise.race([
+                    AquartCloudSync.pullCustomerAccounts(),
+                    new Promise(resolve => setTimeout(resolve, 2500))
+                ]);
+            } catch (e) {}
+        }
+
+        const accounts = this.getCustomerAccounts();
+        if (accounts.some(a => a.phone === normPhone)) {
+            return { success: false, message: 'This mobile number is already registered. Please sign in instead.' };
+        }
+
+        const hashedPassword = await this.hashPassword(password);
+        const newAcct = {
+            id: 'CUST-' + Date.now().toString(36).toUpperCase(),
+            fullName: cleanName,
+            phone: normPhone,
+            address: cleanAddr,
+            password: hashedPassword,
+            createdAt: new Date().toISOString()
+        };
+
+        accounts.unshift(newAcct);
+        localStorage.setItem(STORAGE_KEYS.CUSTOMER_ACCOUNTS, JSON.stringify(accounts));
+
+        // Also record immediately in Customer Records & Loyalty Database (Admin CRM)
+        const customers = this.getCustomers();
+        let crmCust = customers.find(c => {
+            const cp = this.normalizePhPhone ? this.normalizePhPhone(c.phone) : c.phone;
+            return cp === normPhone;
+        });
+        if (!crmCust) {
+            crmCust = {
+                id: `CUST-${String(customers.length + 1).padStart(3, '0')}`,
+                name: cleanName,
+                phone: normPhone,
+                address: cleanAddr || 'Registered Customer',
+                ordersCount: 0,
+                totalSpent: 0
+            };
+            customers.unshift(crmCust);
+            localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(customers));
+            if (typeof AquartCloudSync !== 'undefined' && AquartCloudSync.pushCustomer) {
+                try { AquartCloudSync.pushCustomer(crmCust); } catch (e) {}
+            }
+        }
+        try {
+            AquartRealtimeBus.emit('CUSTOMER_REGISTERED', { customer: crmCust });
+        } catch (e) {}
+
+        if (typeof AquartCloudSync !== 'undefined' && AquartCloudSync.pushCustomerAccount) {
+            try {
+                await Promise.race([
+                    AquartCloudSync.pushCustomerAccount(newAcct),
+                    new Promise(resolve => setTimeout(resolve, 2500))
+                ]);
+            } catch (e) {}
+        }
+
+        const sessionCustomer = {
+            id: newAcct.id,
+            fullName: newAcct.fullName,
+            phone: newAcct.phone,
+            address: newAcct.address,
+            loginTime: new Date().toISOString()
+        };
+        localStorage.setItem(STORAGE_KEYS.CURRENT_CUSTOMER, JSON.stringify(sessionCustomer));
+        try {
+            window.dispatchEvent(new CustomEvent('aquart_customer_auth_changed', { detail: { customer: sessionCustomer } }));
+        } catch (e) {}
+
+        return { success: true, customer: sessionCustomer };
+    },
+
+    loginCustomer: async function (phone, password) {
+        const normPhone = this.normalizePhPhone ? this.normalizePhPhone(phone) : (phone || '').trim();
+        if (!normPhone || !password) {
+            return { success: false, message: 'Please enter a valid 11-digit PH Mobile Number and Password.' };
+        }
+
+        if (typeof AquartCloudSync !== 'undefined' && AquartCloudSync.pullCustomerAccounts) {
+            try {
+                await Promise.race([
+                    AquartCloudSync.pullCustomerAccounts(),
+                    new Promise(resolve => setTimeout(resolve, 2500))
+                ]);
+            } catch (e) {}
+        }
+
+        let accounts = this.getCustomerAccounts();
+        const hashedInput = await this.hashPassword(password);
+        const matchPhone = (p) => {
+            const np = this.normalizePhPhone ? this.normalizePhPhone(p) : (p || '').trim();
+            return np === normPhone;
+        };
+        let acct = accounts.find(a => matchPhone(a.phone) && (a.password === hashedInput || a.password === password));
+        if (!acct && typeof AquartCloudSync !== 'undefined' && AquartCloudSync.fetchCustomerAccountByPhone) {
+            try {
+                const cloudAcct = await Promise.race([
+                    AquartCloudSync.fetchCustomerAccountByPhone(normPhone),
+                    new Promise(resolve => setTimeout(() => resolve(null), 3000))
+                ]);
+                if (cloudAcct && (cloudAcct.password === hashedInput || cloudAcct.password === password)) {
+                    acct = cloudAcct;
+                    if (!accounts.some(a => matchPhone(a.phone))) {
+                        accounts.unshift(cloudAcct);
+                        localStorage.setItem(STORAGE_KEYS.CUSTOMER_ACCOUNTS, JSON.stringify(accounts));
+                    }
+                }
+            } catch (e) {}
+        }
+        if (!acct) {
+            return { success: false, message: 'Invalid mobile number or password.' };
+        }
+
+        const sessionCustomer = {
+            id: acct.id,
+            fullName: acct.fullName,
+            phone: acct.phone,
+            address: acct.address || '',
+            loginTime: new Date().toISOString()
+        };
+        localStorage.setItem(STORAGE_KEYS.CURRENT_CUSTOMER, JSON.stringify(sessionCustomer));
+        try {
+            window.dispatchEvent(new CustomEvent('aquart_customer_auth_changed', { detail: { customer: sessionCustomer } }));
+        } catch (e) {}
+
+        return { success: true, customer: sessionCustomer };
+    },
+
+    logoutCustomer: function () {
+        localStorage.removeItem(STORAGE_KEYS.CURRENT_CUSTOMER);
+        try {
+            window.dispatchEvent(new CustomEvent('aquart_customer_auth_changed', { detail: { customer: null } }));
+        } catch (e) {}
+    },
+
+    resetCustomerPassword: async function ({ phone, fullName, newPassword }) {
+        const normPhone = this.normalizePhPhone ? this.normalizePhPhone(phone) : (phone || '').trim();
+        const cleanName = (fullName || '').trim().toLowerCase();
+        if (!normPhone || !cleanName || !newPassword || newPassword.length < 8) {
+            return { success: false, message: 'Enter your registered phone, full name, and a new password (min. 8 chars).' };
+        }
+        if (typeof AquartCloudSync !== 'undefined' && AquartCloudSync.pullCustomerAccounts) {
+            try {
+                await Promise.race([AquartCloudSync.pullCustomerAccounts(), new Promise(r => setTimeout(r, 2500))]);
+            } catch (e) {}
+        }
+        const accounts = this.getCustomerAccounts();
+        const acct = accounts.find(a => {
+            const ap = this.normalizePhPhone ? this.normalizePhPhone(a.phone) : a.phone;
+            return ap === normPhone && (a.fullName || '').trim().toLowerCase() === cleanName;
+        });
+        if (!acct) {
+            return { success: false, message: 'No matching account found for that phone number and full name.' };
+        }
+        acct.password = await this.hashPassword(newPassword);
+        localStorage.setItem(STORAGE_KEYS.CUSTOMER_ACCOUNTS, JSON.stringify(accounts));
+        if (typeof AquartCloudSync !== 'undefined' && AquartCloudSync.pushCustomerAccount) {
+            try { await AquartCloudSync.pushCustomerAccount(acct); } catch (e) {}
+        }
+        return { success: true, message: 'Password updated! You can now sign in with your new password.' };
+    },
+
+    adminResetCustomerPassword: async function (customerId, phone, newPassword) {
+        if (!newPassword || newPassword.length < 8) {
+            return { success: false, message: 'Password must be at least 8 characters.' };
+        }
+        const normPhone = this.normalizePhPhone ? this.normalizePhPhone(phone) : (phone || '').trim();
+        const accounts = this.getCustomerAccounts();
+        const acct = accounts.find(a => a.id === customerId || (normPhone && a.phone === normPhone));
+        if (!acct) {
+            return { success: false, message: 'Customer login account not found.' };
+        }
+        acct.password = await this.hashPassword(newPassword);
+        localStorage.setItem(STORAGE_KEYS.CUSTOMER_ACCOUNTS, JSON.stringify(accounts));
+        if (typeof AquartCloudSync !== 'undefined' && AquartCloudSync.pushCustomerAccount) {
+            try { await AquartCloudSync.pushCustomerAccount(acct); } catch (e) {}
+        }
+        return { success: true, message: `Password reset for ${acct.fullName}.` };
+    },
+
+    adminResetEmployeePassword: function (userId, newPassword) {
+        if (!newPassword || newPassword.length < 8) {
+            return { success: false, message: 'Password must be at least 8 characters.' };
+        }
+        const users = this.getUsers();
+        const user = users.find(u => u.id === userId);
+        if (!user) return { success: false, message: 'Employee not found.' };
+        user.password = newPassword;
+        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+        return { success: true, message: `Password updated for ${user.fullName}.` };
+    },
+
+    getCustomerOrders: function (phone) {
+        if (!phone) return [];
+        const norm = this.normalizePhPhone ? this.normalizePhPhone(phone) : phone;
+        return this.getOrders().filter(o => {
+            const op = this.normalizePhPhone ? this.normalizePhPhone(o.customerPhone) : o.customerPhone;
+            return op === norm;
+        });
+    },
+
     // Contact Inquiries Handling
     getInquiries: function () {
         try {
@@ -1488,10 +1866,73 @@ const LaundryStore = {
         const list = this.getInquiries();
         inquiry.id = 'INQ-' + Date.now().toString().slice(-6);
         inquiry.createdAt = new Date().toISOString();
-        inquiry.status = 'unread';
+        inquiry.status = 'pending';
         list.unshift(inquiry);
         localStorage.setItem('aquart_inquiries', JSON.stringify(list));
+        if (window.AquartRealtimeBus) {
+            AquartRealtimeBus.emit('INQUIRY_UPDATED', { inquiry });
+        }
         return inquiry;
+    },
+
+    resolveInquiry: function (id) {
+        const list = this.getInquiries();
+        const item = list.find(i => i.id === id);
+        if (item) {
+            item.status = 'resolved';
+            localStorage.setItem('aquart_inquiries', JSON.stringify(list));
+        }
+        try {
+            const resolvedIds = JSON.parse(localStorage.getItem('aquart_inquiries_resolved')) || [];
+            if (!resolvedIds.includes(id)) {
+                resolvedIds.push(id);
+                localStorage.setItem('aquart_inquiries_resolved', JSON.stringify(resolvedIds));
+            }
+        } catch (e) {}
+        if (window.AquartRealtimeBus) {
+            AquartRealtimeBus.emit('INQUIRY_UPDATED', { id });
+        }
+    },
+
+    // Delivery Requests (orders with isDelivery = true and not yet completed)
+    getPendingDeliveries: function () {
+        const orders = this.getOrders();
+        return orders.filter(o => o.isDelivery === true && o.status !== 'completed' && o.status !== 'cancelled');
+    },
+
+    markDelivered: function (orderId) {
+        const orders = this.getOrders();
+        const order = orders.find(o => o.id === orderId);
+        if (!order) return null;
+
+        const previousStatus = order.status;
+        order.status = 'completed';
+        order.history = order.history || [];
+        order.history.push({
+            status: 'completed',
+            timestamp: new Date().toISOString(),
+            note: 'Marked as delivered by staff'
+        });
+
+        localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+        localStorage.setItem('freshwave_orders_sync', Date.now().toString());
+
+        // Cloud sync
+        try {
+            if (typeof AquartCloudSync !== 'undefined') {
+                AquartCloudSync.pushOrder(order);
+            }
+        } catch (e) {}
+
+        // Emit event so panels refresh
+        try {
+            AquartRealtimeBus.emit('ORDER_STATUS_CHANGED', { order: order, previousStatus: previousStatus, status: 'completed' });
+            window.dispatchEvent(new CustomEvent('freshwave_order_updated', {
+                detail: { order: order, status: 'completed', previousStatus: previousStatus }
+            }));
+        } catch (e) {}
+
+        return order;
     },
 
     // Pickup & Delivery Requests
@@ -1572,22 +2013,22 @@ const LaundryStore = {
 
         if (status === 'reserved') {
             const slotStr = order.dropOffSlot ? `for ${order.dropOffDate || 'today'} (${order.dropOffSlot})` : '';
-            message = `📅 Good day ${order.customerName}! Your drop-off reservation (${order.id}) at Aquart Laundry is CONFIRMED ${slotStr}. Please present this Job Order reference at our counter. Thank you!`;
+            message = `Good day ${order.customerName}! Your drop-off reservation (${order.id}) at Aquart Laundry is CONFIRMED ${slotStr}. Please present this Job Order reference at our counter. Thank you!`;
             this.playAudioChime('success');
         } else if (status === 'ready') {
-            message = `🎉 Good day ${order.customerName}! Your laundry (${order.id}) is now READY FOR PICKUP at Aquart Laundry Station! Total: ₱${order.totalAmount.toFixed(2)} (${payText}). Thank you!`;
+            message = `Good day ${order.customerName}! Your laundry (${order.id}) is now READY FOR PICKUP at Aquart Laundry Station! Total: PHP ${order.totalAmount.toFixed(2)} (${payText}). Thank you!`;
             this.playAudioChime('ready');
         } else if (status === 'washing') {
-            message = `🧼 Hi ${order.customerName}! Your laundry (${order.id}) is now in the washing machine cycle.`;
+            message = `Hi ${order.customerName}! Your laundry (${order.id}) is now in the washing machine cycle.`;
             this.playAudioChime('tap');
         } else if (status === 'drying') {
-            message = `💨 Hi ${order.customerName}! Your laundry (${order.id}) is now in the dryer cycle.`;
+            message = `Hi ${order.customerName}! Your laundry (${order.id}) is now in the dryer cycle.`;
             this.playAudioChime('tap');
         } else if (status === 'folding') {
-            message = `🧺 Hi ${order.customerName}! Your laundry (${order.id}) is now being neatly folded and packed.`;
+            message = `Hi ${order.customerName}! Your laundry (${order.id}) is now being neatly folded and packed.`;
             this.playAudioChime('tap');
         } else if (status === 'completed') {
-            message = `✅ Thank you ${order.customerName}! Job Order ${order.id} has been claimed. We look forward to serving you again at Aquart Laundry Station!`;
+            message = `Thank you ${order.customerName}! Job Order ${order.id} has been claimed. We look forward to serving you again at Aquart Laundry Station!`;
             this.playAudioChime('success');
         } else {
             message = `Aquart Laundry: Status of order ${order.id} is now ${statusObj.label || status}.`;
@@ -1639,6 +2080,206 @@ const LaundryStore = {
         return { ok: false, error: 'Cloud sync unavailable' };
     },
 
+    // PH SIM Number Validation & Input Masking (09XXXXXXXXX = 11 digits, +639XXXXXXXXX = 13 chars)
+    normalizePhPhone: function (raw) {
+        const cleaned = String(raw || '').replace(/[\s\-().]/g, '');
+        if (/^09\d{9}$/.test(cleaned)) return cleaned;
+        if (/^\+639\d{9}$/.test(cleaned)) return '0' + cleaned.slice(3);
+        if (/^639\d{9}$/.test(cleaned)) return '0' + cleaned.slice(2);
+        return null;
+    },
+
+    bindPhPhoneInput: function (el) {
+        if (!el || el.dataset.phBound) return;
+        el.dataset.phBound = '1';
+        el.setAttribute('inputmode', 'tel');
+        el.setAttribute('maxlength', '13');
+        el.addEventListener('input', function () {
+            let v = this.value;
+            const hasPlus = v.startsWith('+');
+            v = v.replace(/\D/g, '');
+            if (hasPlus) {
+                v = '+' + v.slice(0, 12);
+                this.setAttribute('maxlength', '13');
+            } else {
+                v = v.slice(0, 11);
+                this.setAttribute('maxlength', '11');
+            }
+            if (this.value !== v) this.value = v;
+        });
+    },
+
+    escapeHtml: function (str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    },
+
+    getStationSettings: function () {
+        const defaults = {
+            brandName: 'Aquart Laundry',
+            tagline: 'SMART WORKFLOW & TRACKING',
+            address: 'Door 3, Ground Floor, Aquart Corporate Center, J.P. Laurel Avenue, Bajada, Davao City',
+            phone: '(082) 298-5432',
+            mobile: '+63 917 890 2782',
+            email: 'support@aquartlaundry.com',
+            commercialEmail: 'accounts@aquartlaundry.ph',
+            hoursMonSat: '7:00 AM – 8:00 PM',
+            hoursSun: '8:00 AM – 6:00 PM',
+            expressCutoff: '6:00 PM Daily',
+            expressTurnaround: '4 – 5 Hours (+₱50)',
+            dryCleanUnit: 'per piece / load',
+            gcashNumber: '0917-892-3412',
+            mayaNumber: '0922-345-6789',
+            prices: {
+                'wash-dry-fold': 35,
+                'wash-dry-press': 55,
+                'dry-cleaning': 120,
+                'heavy-comforter': 65
+            },
+            addons: {
+                fabcon: 20,
+                bleach: 25,
+                rush: 50,
+                ecobag: 25,
+                delivery: 50
+            }
+        };
+        try {
+            const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS));
+            if (!saved) return defaults;
+            return Object.assign({}, defaults, saved, {
+                address: saved.address || defaults.address,
+                phone: saved.phone || defaults.phone,
+                prices: Object.assign({}, defaults.prices, saved.prices || {}),
+                addons: Object.assign({}, defaults.addons, saved.addons || {})
+            });
+        } catch (e) {
+            return defaults;
+        }
+    },
+
+    applyStationSettingsToServices: function () {
+        const settings = this.getStationSettings();
+        Object.keys(settings.prices || {}).forEach(k => {
+            if (LAUNDRY_SERVICES[k] && Number(settings.prices[k]) > 0) {
+                LAUNDRY_SERVICES[k].pricePerKg = Number(settings.prices[k]);
+                LAUNDRY_SERVICES[k].basePrice = LAUNDRY_SERVICES[k].pricePerKg * (LAUNDRY_SERVICES[k].minKg || 1);
+            }
+        });
+        Object.keys(settings.addons || {}).forEach(k => {
+            if (ADD_ONS[k] && Number(settings.addons[k]) >= 0) {
+                ADD_ONS[k].price = Number(settings.addons[k]);
+            }
+        });
+    },
+
+    saveStationSettings: function (newSettings) {
+        const current = this.getStationSettings();
+        const merged = {
+            address: (newSettings.address || current.address).trim(),
+            phone: (newSettings.phone || current.phone).trim(),
+            prices: Object.assign({}, current.prices, newSettings.prices || {}),
+            addons: Object.assign({}, current.addons, newSettings.addons || {})
+        };
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(merged));
+        localStorage.setItem('freshwave_settings_sync', Date.now().toString());
+        this.applyStationSettingsToServices();
+        try {
+            AquartRealtimeBus.emit('SETTINGS_UPDATED', { settings: merged });
+            window.dispatchEvent(new CustomEvent('freshwave_settings_updated', { detail: { settings: merged } }));
+        } catch (e) {}
+        return merged;
+    },
+
+    addInventoryItem: function ({ name, category, stock, unit, minStock, cost }) {
+        const inv = this.getInventory();
+        const item = {
+            id: 'inv-' + Date.now().toString(36),
+            name: (name || 'New Supply Item').trim(),
+            category: (category || 'General').trim(),
+            stock: Number(stock) || 0,
+            unit: (unit || 'Units').trim(),
+            minStock: Number(minStock) || 5,
+            minAlert: Number(minStock) || 5,
+            cost: Number(cost) || 0
+        };
+        inv.unshift(item);
+        localStorage.setItem(STORAGE_KEYS.INVENTORY, JSON.stringify(inv));
+        localStorage.setItem('freshwave_inventory_sync', Date.now().toString());
+        if (typeof AquartCloudSync !== 'undefined' && AquartCloudSync.pushInventory) {
+            try { AquartCloudSync.pushInventory(item); } catch (e) {}
+        }
+        try {
+            AquartRealtimeBus.emit('INVENTORY_UPDATED', { item });
+            window.dispatchEvent(new CustomEvent('freshwave_inventory_updated', { detail: { inventory: inv } }));
+        } catch (e) {}
+        return item;
+    },
+
+    deleteInventoryItem: function (itemId) {
+        let inv = this.getInventory();
+        inv = inv.filter(i => i.id !== itemId);
+        localStorage.setItem(STORAGE_KEYS.INVENTORY, JSON.stringify(inv));
+        localStorage.setItem('freshwave_inventory_sync', Date.now().toString());
+        if (typeof AquartCloudSync !== 'undefined') {
+            try {
+                fetch(`${AquartCloudSync.url}/laundry_inventory?id=eq.${encodeURIComponent(itemId)}`, {
+                    method: 'DELETE',
+                    headers: AquartCloudSync.authHeaders()
+                });
+            } catch (e) {}
+        }
+        try {
+            AquartRealtimeBus.emit('INVENTORY_UPDATED', { deletedId: itemId });
+            window.dispatchEvent(new CustomEvent('freshwave_inventory_updated', { detail: { inventory: inv } }));
+        } catch (e) {}
+        return true;
+    },
+
+    deleteCustomer: function (customerId, phone) {
+        const normPhone = this.normalizePhPhone ? this.normalizePhPhone(phone) : (phone || '').trim();
+        let customers = this.getCustomers().filter(c => {
+            const cp = this.normalizePhPhone ? this.normalizePhPhone(c.phone) : c.phone;
+            return c.id !== customerId && (!normPhone || cp !== normPhone);
+        });
+        localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(customers));
+
+        let accounts = this.getCustomerAccounts().filter(a => {
+            return a.id !== customerId && (!normPhone || a.phone !== normPhone);
+        });
+        localStorage.setItem(STORAGE_KEYS.CUSTOMER_ACCOUNTS, JSON.stringify(accounts));
+
+        if (typeof AquartCloudSync !== 'undefined') {
+            try {
+                if (customerId) {
+                    fetch(`${AquartCloudSync.url}/laundry_customers?id=eq.${encodeURIComponent(customerId)}`, {
+                        method: 'DELETE',
+                        headers: AquartCloudSync.authHeaders()
+                    });
+                    fetch(`${AquartCloudSync.url}/laundry_customer_accounts?id=eq.${encodeURIComponent(customerId)}`, {
+                        method: 'DELETE',
+                        headers: AquartCloudSync.authHeaders()
+                    });
+                }
+                if (normPhone) {
+                    fetch(`${AquartCloudSync.url}/laundry_customer_accounts?phone=eq.${encodeURIComponent(normPhone)}`, {
+                        method: 'DELETE',
+                        headers: AquartCloudSync.authHeaders()
+                    });
+                }
+            } catch (e) {}
+        }
+
+        try {
+            AquartRealtimeBus.emit('CUSTOMER_DELETED', { customerId, phone: normPhone });
+        } catch (e) {}
+        return true;
+    },
+
     // Analytics Calculation
     getAnalytics: function () {
         const orders = this.getOrders();
@@ -1656,30 +2297,47 @@ const LaundryStore = {
         const serviceBreakdown = {};
         const dailyRevenue = {};
 
-        const todayStr = new Date().toISOString().split('T')[0];
+        const toPhDate = (isoOrDate) => {
+            try {
+                return new Date(isoOrDate || Date.now()).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+            } catch (e) {
+                return new Date().toISOString().split('T')[0];
+            }
+        };
+        const todayStr = toPhDate(new Date());
 
         orders.forEach(o => {
             const amt = Number(o.totalAmount) || 0;
             const kg = Number(o.weight) || 0;
-            totalRevenue += amt;
-            totalKg += kg;
+            const isCancelled = o.status === 'cancelled';
+            const isPaid = o.paymentStatus === 'paid';
+
+            if (!isCancelled) {
+                totalKg += kg;
+            }
+
+            if (isPaid && !isCancelled) {
+                totalRevenue += amt;
+            }
 
             if (o.status === 'completed') {
                 completedOrders++;
-            } else {
+            } else if (!isCancelled) {
                 activeOrders++;
             }
 
-            if (o.paymentStatus === 'unpaid') {
+            if (o.paymentStatus === 'unpaid' && !isCancelled) {
                 unpaidCount++;
                 unpaidAmount += amt;
             }
 
-            // Daily grouping
-            const dateStr = (o.createdAt || todayStr).split('T')[0];
-            dailyRevenue[dateStr] = (dailyRevenue[dateStr] || 0) + amt;
-            if (dateStr === todayStr) {
-                todayRevenue += amt;
+            // Daily grouping (PH Local Time UTC+8, paid orders only)
+            const dateStr = toPhDate(o.createdAt || todayStr);
+            if (isPaid && !isCancelled) {
+                dailyRevenue[dateStr] = (dailyRevenue[dateStr] || 0) + amt;
+                if (dateStr === todayStr) {
+                    todayRevenue += amt;
+                }
             }
 
             // Service breakdown
@@ -1722,8 +2380,10 @@ const LaundryStore = {
     },
 
     saveFeedback: function (feedbackData) {
+        if (feedbackData.orderId && this.hasSubmittedFeedback(feedbackData.orderId)) {
+            return null;
+        }
         const list = this.getFeedbacks();
-        const existingIndex = list.findIndex(f => (f.orderId || '').toUpperCase() === (feedbackData.orderId || '').toUpperCase());
 
         const newFeedback = {
             id: feedbackData.id || ('FB-' + Date.now().toString().slice(-6)),
@@ -1736,11 +2396,7 @@ const LaundryStore = {
             submittedAt: feedbackData.submittedAt || new Date().toISOString()
         };
 
-        if (existingIndex >= 0) {
-            list[existingIndex] = newFeedback;
-        } else {
-            list.unshift(newFeedback);
-        }
+        list.unshift(newFeedback);
 
         try {
             localStorage.setItem(STORAGE_KEYS.FEEDBACKS, JSON.stringify(list));
@@ -1811,7 +2467,11 @@ function showToast(message, type = 'info') {
 
     const toast = document.createElement('div');
     toast.className = 'toast';
-    const icon = type === 'error' ? '⚠️' : (type === 'success' ? '✅' : '🔔');
+    const icon = type === 'error'
+        ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+        : (type === 'success'
+            ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="20 6 9 17 4 12"/></svg>'
+            : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>');
     toast.innerHTML = `<span style="margin-right: 6px;">${icon}</span> <span>${message}</span>`;
 
     container.appendChild(toast);
