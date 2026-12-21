@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
     <title>Staff & Cashier Order Processing Dashboard | Aquart Laundry</title>
     <meta name="description" content="Dashboard for laundry cashier and staff. Job order entry, one-click status updater, automated notification, and digital receipt generator.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
     <style id="auth-guard-style">html { display: none !important; }</style>
-    <script src="js/store.js"></script>
+    <script src="js/store.js?v=20261221"></script>
     <script>
         (function() {
             LaundryStore.init();
@@ -18,9 +20,14 @@
             if (activeStaffUser) {
                 const s = document.getElementById('auth-guard-style');
                 if (s) s.remove();
-            } else {
-                window.stop && window.stop();
             }
+            window.addEventListener('pageshow', function () {
+                const u = LaundryStore.getCurrentUser();
+                if (!u || (u.role !== 'staff' && u.role !== 'admin')) {
+                    document.documentElement.style.display = 'none';
+                    window.location.replace('login.html?redirect=staff.html&reason=login_required');
+                }
+            });
         })();
     </script>
     <style>
@@ -54,10 +61,7 @@
         <div class="navbar-container">
             <a href="index.html" class="brand-logo">
                 <div class="brand-drop-icon" title="Aquart Laundry Station">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
-                        <path d="M12 12a3 3 0 1 0 3-3"></path>
-                    </svg>
+                    <img src="images/logo.svg" alt="Aquart Laundry Logo">
                 </div>
                 <div class="brand-title-wrap">
                     <div class="brand-title-text">Aquart <span>Laundry</span></div>
@@ -111,40 +115,38 @@
                     <span class="live-sync-dot"></span>
                     <span>Live Sync Active</span>
                 </span>
-                <button type="button" id="btn-staff-clean-slate" class="btn btn-outline btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem; color: #b91c1c; border-color: #fca5a5; background: #fff5f5; font-weight: 700;" title="Clear all orders to 0 for presentation testing">
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                    <span>Reset to 0 (Clean Slate)</span>
-                </button>
-                <button type="button" id="btn-staff-load-demo" class="btn btn-outline btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem; color: #0284c7; border-color: #bae6fd; background: #f0f9ff; font-weight: 700;" title="Restore 10 demo orders">
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-                    <span>Load Demo Data</span>
-                </button>
                 <button type="button" id="btn-open-new-order" class="btn btn-primary" style="padding: 0.65rem 1.25rem; font-size: 0.92rem; display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 800;">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                         <line x1="12" y1="5" x2="12" y2="19"></line>
                         <line x1="5" y1="12" x2="19" y2="12"></line>
                     </svg>
-                    <span>New Job Order (F2)</span>
+                    <span>New Job Order <span class="desktop-shortcut-hint">(F2)</span></span>
                 </button>
             </div>
         </div>
 
-        <!-- Notification Banner / Sound Indicator -->
-        <div style="background: #eff6ff; border-left: 4px solid #0284c7; padding: 0.75rem 1.25rem; border-radius: var(--radius-sm); margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: #1e40af;">
-            <div style="display: flex; align-items: center; gap: 0.6rem;">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Compact 1-Line Notification Dispatcher Status Bar -->
+        <div class="staff-dispatcher-bar">
+            <div class="staff-dispatcher-left">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
                     <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                     <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                 </svg>
-                <span><strong>Automated Notification Dispatcher Active:</strong> Dispatches real-time SMS alerts to customer phone when laundry is marked "Ready for Pickup".</span>
+                <span class="staff-dispatcher-text">SMS &amp; Chime Dispatcher</span>
+                <span class="role-badge" style="font-size: 0.68rem; font-weight: 700; background: #dcfce7; color: #166534; border: 1px solid #86efac;">Active</span>
             </div>
-            <button type="button" onclick="LaundryStore.playAudioChime('ready')" class="btn btn-outline btn-sm" style="background: white; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 0.4rem;">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                </svg>
-                <span>Test Chime</span>
-            </button>
+            <details class="staff-overflow-menu">
+                <summary class="btn btn-outline btn-sm" aria-label="Dispatcher options" style="list-style: none; cursor: pointer; font-size: 0.75rem; padding: 0.3rem 0.65rem;">•••</summary>
+                <div class="staff-overflow-dropdown">
+                    <button type="button" onclick="LaundryStore.playAudioChime('ready'); this.closest('details').removeAttribute('open');" class="btn btn-outline btn-sm" style="width: 100%; justify-content: flex-start; font-size: 0.78rem; gap: 0.4rem;">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        </svg>
+                        <span>Test Chime</span>
+                    </button>
+                </div>
+            </details>
         </div>
 
         <!-- Live Workflow KPI Metrics Cards -->
@@ -219,46 +221,15 @@
             </div>
         </div>
 
-        <!-- Station Consumables & Live Supply Tank Card (Requested by User) -->
-        <div class="card" style="padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; border-top: 3px solid #0284c7;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
-                <div>
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M6 2v20"></path><path d="M18 2v20"></path><path d="M6 12h12"></path>
-                        </svg>
-                        <h2 style="font-size: 1.05rem; font-weight: 700; color: #0f172a; margin: 0;">Station Consumables & Live Supply Tanks</h2>
-                        <span id="staff-low-stock-pill" class="supply-status-tag healthy">All Tanks Sufficient</span>
-                    </div>
-                    <p style="font-size: 0.8rem; color: #64748b; margin-top: 0.25rem;">
-                        Real-time dispensing stock for detergent, conditioner, bleach, and packaging. Refill promptly when reaching alert thresholds.
-                    </p>
-                </div>
-                <div style="display: flex; gap: 0.5rem;">
-                    <button type="button" id="btn-open-refill-modal" class="btn btn-outline btn-sm" style="font-weight: 600; display: inline-flex; align-items: center; gap: 0.4rem;">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 5v14M5 12h14"></path>
-                        </svg>
-                        <span>Quick Refill Supplies</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Dynamic Staff Supplies Grid -->
-            <div class="staff-supplies-grid" id="staff-supplies-grid">
-                <!-- Rendered dynamically by staff.js -->
-            </div>
-        </div>
-
         <!-- Incoming Online Reservations Alert Banner (Dynamic) -->
         <div id="staff-reservation-alerts" style="display: none;"></div>
 
         <!-- Filters & Search Toolbar -->
         <div class="card" style="padding: 1rem; margin-bottom: 1.5rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div class="staff-filter-toolbar">
                 
-                <!-- Status Filter Pills -->
-                <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;" id="status-filters">
+                <!-- Status Filter Pills (Single horizontally scrollable row) -->
+                <div class="staff-filter-scroll" id="status-filters">
                     <button class="filter-pill active" data-status="all">All Orders <span class="pill-count" id="count-all">0</span></button>
                     <button class="filter-pill" data-status="reserved" style="border-color: #fde68a;">Reserved <span class="pill-count" id="count-reserved" style="background: #fef3c7; color: #b45309;">0</span></button>
                     <button class="filter-pill" data-status="received">Received <span class="pill-count" id="count-received">0</span></button>
@@ -285,8 +256,8 @@
         <!-- Orders Table Layout with Sidebar for Recent SMS Notifications -->
         <div class="staff-orders-split-grid">
             
-            <!-- Table Area -->
-            <div class="card" style="padding: 0; overflow: hidden;">
+            <!-- Table Area (Desktop) & Cards Area (Mobile) -->
+            <div class="card staff-orders-table-card" style="padding: 0; overflow: hidden;">
                 <div class="table-responsive">
                     <table class="custom-table">
                         <thead>
@@ -307,6 +278,9 @@
                     </table>
                 </div>
             </div>
+
+            <!-- Mobile Orders Cards Container (shown <= 768px) -->
+            <div id="staff-orders-cards" class="staff-orders-cards-list"></div>
 
             <!-- Recent Automated SMS Notifications Drawer (Full-Width Bottom Panel) -->
             <div class="card" style="padding: 1.25rem; width: 100%;">
@@ -330,7 +304,82 @@
                     <!-- Outgoing SMS list dynamically loaded -->
                 </div>
             </div>
+
+            <!-- Customer Inquiries, Clarifications & Complaints Box -->
+            <div class="card" style="padding: 1.25rem; width: 100%; border-top: 3px solid #f59e0b;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.65rem; flex-wrap: wrap; gap: 0.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.6rem;">
+                        <div style="width: 34px; height: 34px; border-radius: 8px; background: #fef3c7; display: flex; align-items: center; justify-content: center; color: #d97706;">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4c0-1.1.9-2 2-2h8a2 2 0 0 1 2 2v5Z"></path>
+                                <path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin: 0;">
+                                Customer Inquiries, Clarifications &amp; Complaints
+                            </h3>
+                            <div style="font-size: 0.72rem; color: #64748b;">Messages submitted from the Help Desk / Assistance Request form</div>
+                        </div>
+                    </div>
+                    <span id="inquiry-pending-badge" class="role-badge" style="font-size: 0.72rem; font-weight: 700; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0;">All Clear</span>
+                </div>
+                <div id="inquiry-logs-list" style="max-height: 300px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0.75rem;">
+                    <!-- Customer inquiries & complaints dynamically loaded -->
+                </div>
+            </div>
         </div>
+
+        <!-- Delivery Requests Panel -->
+        <div style="margin-top: 1.25rem;">
+            <div class="card" style="padding: 1.25rem; width: 100%; border-top: 3px solid #0891b2;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.65rem; flex-wrap: wrap; gap: 0.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.6rem;">
+                        <div style="width: 34px; height: 34px; border-radius: 8px; background: #cffafe; display: flex; align-items: center; justify-content: center; color: #0891b2;">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="1" y="3" width="15" height="13" rx="2"></rect>
+                                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                                <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                                <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin: 0;">
+                                Doorstep Delivery Requests
+                            </h3>
+                            <div style="font-size: 0.72rem; color: #64748b;">Pending deliveries from customer pickup/delivery requests</div>
+                        </div>
+                    </div>
+                    <span id="delivery-pending-badge" class="role-badge" style="font-size: 0.72rem; font-weight: 700; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0;">All Clear</span>
+                </div>
+                <div id="delivery-logs-list" style="max-height: 350px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 0.75rem;">
+                    <!-- Delivery requests dynamically loaded -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Station Consumables & Live Supply Tanks (Accordion, Collapsed by Default, Placed Last) -->
+        <details id="staff-supplies-accordion" class="card staff-supplies-accordion" style="margin-top: 1.25rem; border-top: 3px solid #0284c7;">
+            <summary class="staff-accordion-summary">
+                <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 2v20"></path><path d="M18 2v20"></path><path d="M6 12h12"></path>
+                    </svg>
+                    <h2 style="font-size: 1.02rem; font-weight: 700; color: #0f172a; margin: 0;">Station Consumables &amp; Live Supply Tanks</h2>
+                    <span id="staff-low-stock-pill" class="supply-status-tag healthy">All Tanks Sufficient</span>
+                </div>
+                <span class="staff-accordion-chevron" aria-hidden="true">▾</span>
+            </summary>
+            <div style="padding-top: 1rem;">
+                <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 1rem;">
+                    Real-time dispensing stock for detergent, conditioner, bleach, and packaging.
+                </p>
+                <!-- Dynamic Staff Supplies Grid -->
+                <div class="staff-supplies-grid" id="staff-supplies-grid">
+                    <!-- Rendered dynamically by staff.js -->
+                </div>
+            </div>
+        </details>
 
     </main>
 
@@ -372,7 +421,7 @@
 
                         <div class="form-group">
                             <label class="form-label" for="order-cust-phone">Mobile Phone Number: *</label>
-                            <input type="tel" id="order-cust-phone" class="form-control" placeholder="e.g. 0917-892-3412" required>
+                            <input type="tel" id="order-cust-phone" class="form-control" placeholder="e.g. 09178923412" maxlength="11" inputmode="numeric" pattern="(09\d{9}|\+639\d{9})" title="Enter a valid 11-digit PH mobile number (e.g. 09178923412)" required>
                         </div>
                     </div>
 
@@ -519,7 +568,7 @@
                     </div>
                     <div class="receipt-row">
                         <span>Customer:</span>
-                        <strong id="receipt-cust-name">Maria Santos</strong>
+                        <strong id="receipt-cust-name">---</strong>
                     </div>
                     <div class="receipt-row">
                         <span>Contact:</span>
@@ -734,6 +783,6 @@
 
     <!-- Scripts -->
     <script src="js/qrcode.min.js"></script>
-    <script src="js/staff.js"></script>
+    <script src="js/staff.js?v=20261221"></script>
 </body>
 </html>
