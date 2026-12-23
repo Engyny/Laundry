@@ -2097,7 +2097,8 @@ window.renderOrderTracking = renderOrderTracking;
             faq_q3: 'What is your policy for unclaimed laundry?',
             faq_a3: 'We send SMS reminders when your laundry is ready for pickup. Items left unclaimed for more than 14 days may be moved to long-term storage; after 30 days, Aquart Laundry reserves the right to apply a minimal storage fee or dispose of unclaimed items in accordance with store policy.',
             faq_q4: 'How does GCash / Maya payment verification work?',
-            faq_a4: 'When reserving with GCash or Maya, enter your Reference Number (required) and optionally attach a screenshot. Your order starts as "Pending Verification" until our cashier confirms the transfer and marks it PAID.'
+            faq_a4: 'When reserving with GCash or Maya, enter your Reference Number (required) and optionally attach a screenshot. Your order starts as "Pending Verification" until our cashier confirms the transfer and marks it PAID.',
+            tour_fab: 'Guide'
         },
         bi: {
             nav_home: 'Home',
@@ -2119,7 +2120,8 @@ window.renderOrderTracking = renderOrderTracking;
             faq_q3: 'Unsa ang patakaran sa wala makuha nga labada?',
             faq_a3: 'Magpadala mi og SMS kung ready for pickup na. Kung molapas sa 14 ka adlaw, ibalhin kini sa storage; human sa 30 ka adlaw, mahimong adunay gamay nga storage fee o sundon ang store policy.',
             faq_q4: 'Giunsa pag-verify ang GCash / Maya nga bayad?',
-            faq_a4: 'I-type ang imong Reference Number (kinahanglan) ug optional ang pag-attach og screenshot. "Pending Verification" una kini hangtod ma-confirm sa cashier nga PAID.'
+            faq_a4: 'I-type ang imong Reference Number (kinahanglan) ug optional ang pag-attach og screenshot. "Pending Verification" una kini hangtod ma-confirm sa cashier nga PAID.',
+            tour_fab: 'Giya'
         }
     };
 
@@ -2141,4 +2143,212 @@ window.renderOrderTracking = renderOrderTracking;
         applyLang(currentLang === 'en' ? 'bi' : 'en');
     });
     if (currentLang === 'bi') applyLang('bi');
+})();
+
+// Interactive Customer Spotlight Tour (index.html)
+// Never auto-opens; starts only when the visitor clicks the floating "? Guide" button.
+(function initCustomerSpotlightTour() {
+    const startBtn = document.getElementById('btn-start-tour');
+    if (!startBtn) return;
+
+    const steps = [
+        {
+            selector: '#hero-action-card',
+            en: {
+                title: 'Track Order or Reserve a Slot',
+                desc: 'Enter your Job Order number (e.g. JO-2026-1081) to see live laundry status, or switch to the Reserve tab to book a drop-off slot with GCash, Maya, or pay at counter.'
+            },
+            bi: {
+                title: 'I-track ang Order o Magpareserve',
+                desc: 'I-type ang imong Job Order number (pananglitan JO-2026-1081) para makita ang live status, o balhin sa Reserve tab aron mag-book og drop-off slot gamit GCash, Maya, o bayad sa counter.'
+            }
+        },
+        {
+            selector: '#services-section',
+            en: {
+                title: 'Services & Pricing',
+                desc: 'Browse Wash-Dry-Fold, Wash-Dry-Press, Dry Cleaning (per piece / load), and Comforter rates before bringing your laundry.'
+            },
+            bi: {
+                title: 'Mga Serbisyo ug Presyo',
+                desc: 'Tan-awa ang mga rates sa Wash-Dry-Fold, Wash-Dry-Press, Dry Cleaning (per piece / load), ug Comforters.'
+            }
+        },
+        {
+            selector: '#estimator-section',
+            en: {
+                title: 'Interactive Price Estimator',
+                desc: 'Slide the weight and pick add-ons (fabric softener, oxygen bleach, express rush, or delivery) to estimate your total before ordering.'
+            },
+            bi: {
+                title: 'Price Estimator',
+                desc: 'I-slide ang gibug-aton ug pilia ang add-ons (fabcon, oxygen bleach, express rush, o delivery) aron makita dayon ang estimated total.'
+            }
+        },
+        {
+            selector: '#pickup-request-section',
+            en: {
+                title: 'Doorstep Pickup & Delivery',
+                desc: 'Schedule a doorstep pickup or delivery. Leave the Job Order Number blank if you are booking a brand-new pickup.'
+            },
+            bi: {
+                title: 'Doorstep Pickup ug Delivery',
+                desc: 'Magpa-schedule og pickup o delivery sa inyong balay. Pwede biyaan nga blangko ang Job Order Number kung bag-o kini nga pickup request.'
+            }
+        },
+        {
+            selector: '#faq-section',
+            en: {
+                title: 'Frequently Asked Questions',
+                desc: 'Need help with a lost receipt, "Not Found" JO#, unclaimed laundry policy, or GCash/Maya payment verification? Tap any question to expand.'
+            },
+            bi: {
+                title: 'Kanunay Gipangutana (FAQ)',
+                desc: 'Naay pangutana bahin sa nawalang resibo, "Not Found" JO#, unclaimed laundry policy, o pag-verify sa GCash/Maya? I-tap lang ang pangutana.'
+            }
+        },
+        {
+            selector: '#contact-section',
+            en: {
+                title: 'Store Hours & Contact Desk',
+                desc: 'Check our operating hours, hotline, and address, or send a direct message/inquiry to our staff.'
+            },
+            bi: {
+                title: 'Oras sa Tindahan ug Kontak',
+                desc: 'Tan-awa ang among operating hours, hotline, ug address, o pagpadala og mensahe direkta sa among staff.'
+            }
+        }
+    ];
+
+    // Create overlay elements once
+    const ring = document.createElement('div');
+    ring.className = 'tour-highlight-ring';
+    ring.setAttribute('aria-hidden', 'true');
+
+    const popover = document.createElement('div');
+    popover.className = 'tour-popover';
+    popover.setAttribute('role', 'dialog');
+    popover.setAttribute('aria-modal', 'true');
+    popover.setAttribute('aria-labelledby', 'tour-popover-title');
+    popover.innerHTML = `
+        <div class="tour-step-meta">
+            <span class="tour-step-badge" id="tour-step-badge">Step 1 of ${steps.length}</span>
+            <button type="button" class="tour-skip-btn" id="tour-btn-skip">Skip</button>
+        </div>
+        <h3 class="tour-title" id="tour-popover-title"></h3>
+        <p class="tour-desc" id="tour-popover-desc"></p>
+        <div class="tour-progress-track"><div class="tour-progress-fill" id="tour-progress-fill"></div></div>
+        <div class="tour-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="tour-btn-back">Back</button>
+            <button type="button" class="btn btn-primary btn-sm" id="tour-btn-next">Next</button>
+        </div>
+    `;
+
+    document.body.appendChild(ring);
+    document.body.appendChild(popover);
+
+    const badgeEl = popover.querySelector('#tour-step-badge');
+    const titleEl = popover.querySelector('#tour-popover-title');
+    const descEl = popover.querySelector('#tour-popover-desc');
+    const fillEl = popover.querySelector('#tour-progress-fill');
+    const backBtn = popover.querySelector('#tour-btn-back');
+    const nextBtn = popover.querySelector('#tour-btn-next');
+    const skipBtn = popover.querySelector('#tour-btn-skip');
+
+    let activeIndex = -1;
+
+    function getLang() {
+        return localStorage.getItem('aquart_lang') === 'bi' ? 'bi' : 'en';
+    }
+
+    function positionSpotlight(target) {
+        if (!target) return;
+        const rect = target.getBoundingClientRect();
+        const pad = 6;
+        ring.style.top = `${Math.max(4, rect.top - pad)}px`;
+        ring.style.left = `${Math.max(4, rect.left - pad)}px`;
+        ring.style.width = `${Math.min(window.innerWidth - 8, rect.width + pad * 2)}px`;
+        ring.style.height = `${Math.min(window.innerHeight - 8, rect.height + pad * 2)}px`;
+
+        if (window.innerWidth > 768) {
+            const popW = 360;
+            const popH = popover.offsetHeight || 200;
+            let top = rect.bottom + 14;
+            if (top + popH > window.innerHeight - 12) {
+                top = Math.max(12, rect.top - popH - 14);
+            }
+            let left = Math.min(window.innerWidth - popW - 12, Math.max(12, rect.left));
+            popover.style.top = `${top}px`;
+            popover.style.left = `${left}px`;
+            popover.style.bottom = 'auto';
+            popover.style.right = 'auto';
+        }
+    }
+
+    function renderStep(idx) {
+        const step = steps[idx];
+        const target = step ? document.querySelector(step.selector) : null;
+        if (!step || !target) {
+            closeTour();
+            return;
+        }
+        activeIndex = idx;
+        const lang = getLang();
+        const copy = step[lang] || step.en;
+        const isLast = idx === steps.length - 1;
+
+        badgeEl.textContent = lang === 'bi'
+            ? `Lakang ${idx + 1} sa ${steps.length}`
+            : `Step ${idx + 1} of ${steps.length}`;
+        titleEl.textContent = copy.title;
+        descEl.textContent = copy.desc;
+        fillEl.style.width = `${((idx + 1) / steps.length) * 100}%`;
+        skipBtn.textContent = lang === 'bi' ? 'Laktawi' : 'Skip';
+        backBtn.textContent = lang === 'bi' ? 'Balik' : 'Back';
+        backBtn.disabled = idx === 0;
+        backBtn.style.opacity = idx === 0 ? '0.45' : '1';
+        nextBtn.textContent = isLast
+            ? (lang === 'bi' ? 'Human' : 'Done')
+            : (lang === 'bi' ? 'Sunod' : 'Next');
+
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        ring.classList.add('active');
+        popover.classList.add('active');
+        startBtn.style.visibility = 'hidden';
+
+        setTimeout(() => positionSpotlight(target), 260);
+        setTimeout(() => positionSpotlight(target), 520);
+        nextBtn.focus({ preventScroll: true });
+    }
+
+    function closeTour() {
+        activeIndex = -1;
+        ring.classList.remove('active');
+        popover.classList.remove('active');
+        startBtn.style.visibility = 'visible';
+        startBtn.focus({ preventScroll: true });
+    }
+
+    startBtn.addEventListener('click', () => renderStep(0));
+    skipBtn.addEventListener('click', closeTour);
+    backBtn.addEventListener('click', () => {
+        if (activeIndex > 0) renderStep(activeIndex - 1);
+    });
+    nextBtn.addEventListener('click', () => {
+        if (activeIndex < steps.length - 1) renderStep(activeIndex + 1);
+        else closeTour();
+    });
+
+    window.addEventListener('resize', () => {
+        if (activeIndex >= 0) positionSpotlight(document.querySelector(steps[activeIndex].selector));
+    });
+    window.addEventListener('scroll', () => {
+        if (activeIndex >= 0) positionSpotlight(document.querySelector(steps[activeIndex].selector));
+    }, { passive: true });
+    document.addEventListener('keydown', (e) => {
+        if (activeIndex < 0) return;
+        if (e.key === 'Escape') closeTour();
+        else if (e.key === 'ArrowRight') nextBtn.click();
+        else if (e.key === 'ArrowLeft' && activeIndex > 0) backBtn.click();
+    });
 })();
